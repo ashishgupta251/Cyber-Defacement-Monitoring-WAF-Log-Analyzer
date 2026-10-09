@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Create account · Aegis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #060a12; --panel: #0a0f1a; --card: #0d1320; --border: #1b2436;
+            --text: #e7ecf5; --muted: #7c8aa3; --dim: #4c5975;
+            --accent: #00d4b8; --red: #ff4d5e; --amber: #ffb347; --green: #22c55e;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; display: flex; font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+
+        .visual {
+            flex: 1.15; position: relative; padding: 40px 48px; display: flex; flex-direction: column; justify-content: space-between;
+            background: linear-gradient(180deg, rgba(0,212,184,.06), transparent 40%), var(--panel);
+            border-right: 1px solid var(--border); overflow: hidden;
+        }
+        .visual::before {
+            content: ''; position: absolute; inset: 0;
+            background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+            background-size: 34px 34px;
+            mask-image: radial-gradient(ellipse at 30% 20%, black 40%, transparent 75%);
+        }
+        .brand-row { display: flex; align-items: center; gap: 11px; position: relative; z-index: 2; }
+        .brand-icon { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--accent); display: flex; align-items: center; justify-content: center; color: var(--accent); font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 13px; }
+        .brand-name { font-weight: 700; font-size: 15px; }
+        .brand-tag { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--dim); margin-left: 8px; border-left: 1px solid var(--border); padding-left: 8px; }
+
+        .visual-copy { position: relative; z-index: 2; max-width: 460px; }
+        .visual-copy .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 14px; }
+        .visual-copy h1 { font-size: 28px; font-weight: 800; line-height: 1.3; margin: 0 0 14px; }
+        .visual-copy p { color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0 0 20px; }
+        .role-note { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; font-size: 12.5px; color: var(--muted); position: relative; z-index: 2; }
+        .role-note b { color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+
+        .form-side { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px; overflow-y: auto; }
+        .form-box { width: 100%; max-width: 360px; padding: 24px 0; }
+        .form-box .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 12px; }
+        .form-box h2 { font-size: 22px; font-weight: 800; margin: 0 0 6px; }
+        .form-box .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 26px; }
+
+        .field { margin-bottom: 16px; }
+        .field label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 7px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+        .input-wrap { position: relative; }
+        .field input {
+            width: 100%; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--card); color: var(--text); font-size: 14px; font-family: 'JetBrains Mono', monospace;
+        }
+        .field input.has-toggle { padding-right: 42px; }
+        .field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,184,.12); }
+        .field input::placeholder { color: var(--dim); }
+        .field input.invalid { border-color: var(--red); }
+        .field input.valid { border-color: var(--green); }
+        .eye-toggle {
+            position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+            background: none; border: none; cursor: pointer; padding: 4px; color: var(--dim);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .eye-toggle:hover { color: var(--accent); }
+        .eye-toggle svg { width: 18px; height: 18px; }
+
+        .strength-track { height: 5px; background: var(--card); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+        .strength-fill { height: 100%; width: 0%; border-radius: 3px; background: var(--red); transition: width .25s ease, background .25s ease; }
+        .strength-label { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--dim); margin-top: 6px; display: flex; justify-content: space-between; }
+
+        .req-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+        .req-list li { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--dim); display: flex; align-items: center; gap: 6px; }
+        .req-list li.met { color: var(--green); }
+        .req-list li .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+        .match-note { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; margin-top: 6px; color: var(--dim); }
+        .match-note.ok { color: var(--green); }
+        .match-note.bad { color: var(--red); }
+
+        .submit-btn {
+            width: 100%; padding: 13px; border: 1px solid var(--accent); border-radius: 8px; cursor: pointer; margin-top: 10px;
+            font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 13.5px; color: #04120f; background: var(--accent);
+        }
+        .submit-btn:hover { filter: brightness(1.08); }
+        .submit-btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+
+        .msg { font-size: 12.5px; padding: 10px 13px; border-radius: 8px; margin-bottom: 18px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+        .msg.error { background: rgba(255,77,94,.08); color: var(--red); border: 1px solid rgba(255,77,94,.25); }
+
+        .back-link { display: block; text-align: center; margin-top: 20px; font-size: 12.5px; color: var(--muted); text-decoration: none; }
+        .back-link:hover { color: var(--accent); }
+        .foot-note { text-align: center; margin-top: 22px; font-size: 11.5px; color: var(--dim); font-family: 'JetBrains Mono', monospace; }
+
+        @media (max-width: 880px) { .visual { display: none; } }
+    </style>
+</head>
+<body>
+
+<div class="visual">
+    <div class="brand-row">
+        <div class="brand-icon">AG</div>
+        <div class="brand-name">Aegis</div>
+        <div class="brand-tag">WEB DEFENSE PLATFORM</div>
+    </div>
+
+    <div class="visual-copy">
+        <div class="eyebrow">Join the console</div>
+        <h1>Get visibility into your web estate in minutes.</h1>
+        <p>Register a console account to monitor sites, review the WAF attack feed, and receive email alerts the moment something drifts from baseline.</p>
+    </div>
+
+    <div class="role-note">
+        Every account gets its own workspace — register your sites, run continuous integrity checks, and review your own threat feed independently.
+    </div>
+</div>
+
+<div class="form-side">
+    <div class="form-box">
+        <div class="eyebrow">New Account</div>
+        <h2>Create your account</h2>
+        <p class="sub">Register to access the monitoring console</p>
+
+        <div class="msg error" th:if="${error}" th:text="${error}"></div>
+
+        <form th:action="@{/signup}" method="post" id="signupForm">
+            <div class="field">
+                <label>USERNAME</label>
+                <input type="text" name="username" th:value="${username}" placeholder="jdoe" required autofocus>
+            </div>
+            <div class="field">
+                <label>EMAIL</label>
+                <input type="email" name="email" th:value="${email}" placeholder="you@company.com" required>
+            </div>
+
+            <div class="field">
+                <label>PASSWORD</label>
+                <div class="input-wrap">
+                    <input type="password" name="password" id="pw" class="has-toggle" placeholder="••••••••" required minlength="8">
+                    <button type="button" class="eye-toggle" data-target="pw" aria-label="Show password">
+                        <svg class="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+                <div class="strength-track"><div class="strength-fill" id="strengthFill"></div></div>
+                <div class="strength-label"><span id="strengthText">Enter a password</span></div>
+                <ul class="req-list" id="reqList">
+                    <li data-req="len"><span class="dot"></span> 8+ characters</li>
+                    <li data-req="upper"><span class="dot"></span> Uppercase letter</li>
+                    <li data-req="lower"><span class="dot"></span> Lowercase letter</li>
+                    <li data-req="digit"><span class="dot"></span> Number</li>
+                    <li data-req="special"><span class="dot"></span> Special character</li>
+                </ul>
+            </div>
+
+            <div class="field">
+                <label>CONFIRM PASSWORD</label>
+                <div class="input-wrap">
+                    <input type="password" name="confirmPassword" id="confirmPw" class="has-toggle" placeholder="••••••••" required>
+                    <button type="button" class="eye-toggle" data-target="confirmPw" aria-label="Show password">
+                        <svg class="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+                <div class="match-note" id="matchNote"></div>
+            </div>
+
+            <button type="submit" class="submit-btn" id="submitBtn">CREATE ACCOUNT →</button>
+        </form>
+
+        <a class="back-link" th:href="@{/login}">← Back to sign in</a>
+        <div class="foot-note">Aegis v1.0 · Cyber Defacement Monitoring &amp; WAF Log Analyzer</div>
+    </div>
+</div>
+
+<script>
+    const eyeOpen = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    const eyeClosed = '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.6 21.6 0 0 1 5.06-6.06M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.6 21.6 0 0 1-2.94 4.24"/><path d="M9.53 9.53a3 3 0 1 0 4.24 4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+
+    document.querySelectorAll('.eye-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const input = document.getElementById(btn.dataset.target);
+            const icon = btn.querySelector('.eyeIcon');
+            const isPw = input.type === 'password';
+            input.type = isPw ? 'text' : 'password';
+            icon.innerHTML = isPw ? eyeClosed : eyeOpen;
+        });
+    });
+
+    const pw = document.getElementById('pw');
+    const confirmPw = document.getElementById('confirmPw');
+    const strengthFill = document.getElementById('strengthFill');
+    const strengthText = document.getElementById('strengthText');
+    const matchNote = document.getElementById('matchNote');
+    const submitBtn = document.getElementById('submitBtn');
+    const reqItems = document.querySelectorAll('#reqList li');
+
+    function checkRequirements(value) {
+        return {
+            len: value.length >= 8,
+            upper: /[A-Z]/.test(value),
+            lower: /[a-z]/.test(value),
+            digit: /\d/.test(value),
+            special: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(value)
+        };
+    }
+
+    function updateStrength() {
+        const reqs = checkRequirements(pw.value);
+        let met = 0;
+        reqItems.forEach(li => {
+            const key = li.dataset.req;
+            const isMet = reqs[key];
+            li.classList.toggle('met', isMet);
+            if (isMet) met++;
+        });
+
+        const pct = (met / 5) * 100;
+        strengthFill.style.width = pct + '%';
+
+        if (pw.value.length === 0) { strengthText.textContent = 'Enter a password'; strengthFill.style.background = 'var(--red)'; pw.classList.remove('valid','invalid'); }
+        else if (met <= 2) { strengthText.textContent = 'Weak'; strengthFill.style.background = '#ff4d5e'; pw.classList.add('invalid'); pw.classList.remove('valid'); }
+        else if (met <= 4) { strengthText.textContent = 'Fair'; strengthFill.style.background = '#ffb347'; pw.classList.add('invalid'); pw.classList.remove('valid'); }
+        else { strengthText.textContent = 'Strong'; strengthFill.style.background = '#22c55e'; pw.classList.add('valid'); pw.classList.remove('invalid'); }
+
+        checkMatch();
+        checkFormValid(met === 5);
+    }
+
+    function checkMatch() {
+        if (confirmPw.value.length === 0) { matchNote.textContent = ''; matchNote.className = 'match-note'; return; }
+        if (pw.value === confirmPw.value) { matchNote.textContent = '✓ Passwords match'; matchNote.className = 'match-note ok'; confirmPw.classList.add('valid'); confirmPw.classList.remove('invalid'); }
+        else { matchNote.textContent = '✗ Passwords do not match'; matchNote.className = 'match-note bad'; confirmPw.classList.add('invalid'); confirmPw.classList.remove('valid'); }
+    }
+
+    function checkFormValid(allReqsMet) {
+        const match = pw.value.length > 0 && pw.value === confirmPw.value;
+        submitBtn.disabled = !(allReqsMet && match);
+    }
+
+    pw.addEventListener('input', updateStrength);
+    confirmPw.addEventListener('input', () => { checkMatch(); checkFormValid(Object.values(checkRequirements(pw.value)).every(Boolean)); });
+
+    document.getElementById('signupForm').addEventListener('submit', e => {
+        const reqs = checkRequirements(pw.value);
+        if (!Object.values(reqs).every(Boolean) || pw.value !== confirmPw.value) {
+            e.preventDefault();
+        }
+    });
+
+    updateStrength();
+</script>
+
+</body>
+</html>

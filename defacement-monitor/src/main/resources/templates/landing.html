@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZeroDrift — Continuous Web Defense</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root{
+            --bg:#05070c; --bg-2:#090d15; --panel:#0d121c;
+            --line:rgba(148,163,184,.10); --line-strong:rgba(148,163,184,.22);
+            --cyan:#22d3ee; --cyan-soft:rgba(34,211,238,.14);
+            --emerald:#34d399; --emerald-soft:rgba(52,211,153,.14);
+            --rose:#fb7185; --rose-soft:rgba(251,113,133,.14); --amber:#fbbf24;
+            --text:#e6edf5; --text-2:#9aa8ba; --text-3:#5c6a7d;
+            --sans:'Inter',system-ui,sans-serif; --display:'Sora',var(--sans); --mono:'JetBrains Mono',ui-monospace,monospace;
+            --r:14px;
+        }
+        *{margin:0;padding:0;box-sizing:border-box}
+        html{scroll-behavior:smooth}
+        body{background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+        body.panel-open{overflow:hidden}
+        a{color:inherit;text-decoration:none}
+        ::selection{background:var(--cyan);color:#03141a}
+
+        .backdrop{position:fixed;inset:0;z-index:-2;background:radial-gradient(900px 500px at 20% -10%, rgba(34,211,238,.10), transparent 60%),radial-gradient(700px 500px at 90% 10%, rgba(52,211,153,.07), transparent 60%),var(--bg)}
+        .backdrop::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(148,163,184,.06) 1px, transparent 1px),linear-gradient(90deg, rgba(148,163,184,.06) 1px, transparent 1px);background-size:56px 56px;mask-image:radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 100%)}
+        .backdrop::after{content:"";position:absolute;left:0;right:0;height:180px;top:-200px;background:linear-gradient(180deg, transparent, rgba(34,211,238,.06), transparent);animation:scan 9s linear infinite}
+        @keyframes scan{to{transform:translateY(calc(100vh + 400px))}}
+
+        .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+        .nav{position:sticky;top:0;z-index:50;background:#05070c;border-bottom:1px solid var(--line)}
+        .nav .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
+        .brand{display:flex;align-items:center;gap:11px;font-family:var(--display);font-weight:700;font-size:1.15rem;letter-spacing:-.02em}
+        .brand-mark{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(140deg,#0e2a33,#071820);border:1px solid rgba(34,211,238,.45);box-shadow:0 0 0 3px rgba(34,211,238,.06), inset 0 0 18px rgba(34,211,238,.15)}
+        .brand-mark svg{width:18px;height:18px;stroke:var(--cyan)}
+        .brand small{font-family:var(--mono);font-weight:500;font-size:.68rem;color:var(--text-3);letter-spacing:.12em;margin-left:6px;padding-left:12px;border-left:1px solid var(--line-strong)}
+        .links{display:flex;gap:30px}
+        .links a{font-size:.92rem;color:var(--text-2);transition:color .2s}
+        .links a:hover{color:var(--text)}
+        .actions{display:flex;gap:10px;align-items:center}
+
+        .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:9px;font-weight:600;font-size:.92rem;border:1px solid transparent;cursor:pointer;transition:.22s ease;white-space:nowrap;font-family:inherit}
+        .btn svg{width:16px;height:16px}
+        .btn-ghost{color:var(--text-2);border-color:var(--line-strong);background:rgba(255,255,255,.02)}
+        .btn-ghost:hover{color:var(--text);border-color:var(--cyan);background:var(--cyan-soft)}
+        .btn-solid{background:var(--cyan);color:#03141a}
+        .btn-solid:hover{background:#4ee0f5;box-shadow:0 0 0 4px rgba(34,211,238,.15),0 10px 30px -10px rgba(34,211,238,.6);transform:translateY(-1px)}
+        .btn-lg{padding:14px 24px;font-size:1rem;border-radius:11px}
+
+        .hero{padding:96px 0 80px;display:grid;grid-template-columns:1.05fr .95fr;gap:64px;align-items:center}
+        .pill{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--emerald);background:var(--emerald-soft);border:1px solid rgba(52,211,153,.3);padding:6px 12px 6px 8px;border-radius:999px;margin-bottom:26px}
+        .dot{width:7px;height:7px;border-radius:50%;background:var(--emerald);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 1.8s infinite}
+        @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+        .hero h1{font-family:var(--display);font-weight:800;font-size:clamp(2.4rem,4.6vw,3.9rem);line-height:1.06;letter-spacing:-.035em;margin-bottom:22px}
+        .hero h1 em{font-style:normal;background:linear-gradient(92deg,var(--cyan),var(--emerald));-webkit-background-clip:text;background-clip:text;color:transparent}
+        .hero p{font-size:1.12rem;color:var(--text-2);max-width:540px;margin-bottom:34px}
+        .hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:40px}
+        .trust{display:flex;gap:22px;flex-wrap:wrap;font-size:.85rem;color:var(--text-3)}
+        .trust span{display:flex;align-items:center;gap:7px}
+        .trust svg{width:15px;height:15px;stroke:var(--emerald)}
+
+        .console{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#0e141f,#080c13);border:1px solid var(--line-strong);box-shadow:0 30px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(34,211,238,.06),0 0 80px -30px rgba(34,211,238,.35);font-family:var(--mono);font-size:.78rem}
+        .console::before{content:"";position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:.7}
+        .console-bar{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.015)}
+        .console-bar i{width:10px;height:10px;border-radius:50%;background:#2a3444;display:block}
+        .console-bar i:nth-child(1){background:#ff5f57}.console-bar i:nth-child(2){background:#febc2e}.console-bar i:nth-child(3){background:#28c840}
+        .console-bar span{margin-left:auto;color:var(--text-3);font-size:.7rem}
+        .console-status{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+        .console-status div{padding:14px;border-right:1px solid var(--line)}
+        .console-status div:last-child{border-right:0}
+        .console-status b{display:block;font-family:var(--display);font-size:1.25rem;font-weight:700;color:var(--text);line-height:1.1}
+        .console-status small{color:var(--text-3);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase}
+        .console-status .ok{color:var(--emerald)}.console-status .warn{color:var(--rose)}
+        .console-log{padding:14px;height:250px;overflow:hidden;position:relative}
+        .console-log::after{content:"";position:absolute;left:0;right:0;bottom:0;height:60px;background:linear-gradient(transparent,#080c13)}
+        .line{display:flex;gap:10px;padding:3px 0;color:var(--text-2);white-space:nowrap;opacity:0;transform:translateY(6px);animation:in .35s forwards}
+        @keyframes in{to{opacity:1;transform:none}}
+        .line .t{color:var(--text-3)}
+        .tag{padding:0 6px;border-radius:4px;font-size:.68rem;font-weight:600;letter-spacing:.04em}
+        .tag.ok{background:var(--emerald-soft);color:var(--emerald)}
+        .tag.info{background:var(--cyan-soft);color:var(--cyan)}
+        .tag.alert{background:var(--rose-soft);color:var(--rose)}
+        .tag.warn{background:rgba(251,191,36,.14);color:var(--amber)}
+
+        .stats{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel);margin-bottom:120px}
+        .stats div{padding:26px 28px;border-right:1px solid var(--line)}
+        .stats div:last-child{border-right:0}
+        .stats b{display:block;font-family:var(--display);font-size:2rem;font-weight:700;letter-spacing:-.03em;color:var(--text)}
+        .stats b span{color:var(--cyan)}
+        .stats small{color:var(--text-3);font-size:.85rem}
+
+        section{padding:0 0 120px}
+        .sec-head{max-width:640px;margin-bottom:52px}
+        .kicker{font-family:var(--mono);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+        .kicker::before{content:"";width:22px;height:1px;background:var(--cyan)}
+        h2{font-family:var(--display);font-weight:700;font-size:clamp(1.8rem,3vw,2.5rem);letter-spacing:-.03em;line-height:1.15;margin-bottom:14px}
+        .sec-head p{color:var(--text-2);font-size:1.05rem}
+
+        .bento{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(200px,auto);gap:16px}
+        .cell{position:relative;border-radius:var(--r);padding:28px;background:var(--panel);border:1px solid var(--line);overflow:hidden;transition:.3s ease}
+        .cell:hover{border-color:rgba(34,211,238,.35);transform:translateY(-3px);box-shadow:0 20px 50px -25px rgba(34,211,238,.35)}
+        .cell.wide{grid-column:span 2}
+        .cell .ic{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;margin-bottom:20px;background:var(--cyan-soft);border:1px solid rgba(34,211,238,.25)}
+        .cell .ic svg{width:20px;height:20px;stroke:var(--cyan)}
+        .cell h3{font-family:var(--display);font-size:1.12rem;font-weight:700;margin-bottom:8px;letter-spacing:-.01em}
+        .cell p{color:var(--text-2);font-size:.94rem}
+        .cell code{font-family:var(--mono);font-size:.8rem;color:var(--cyan);background:var(--cyan-soft);padding:2px 6px;border-radius:5px}
+
+        .hashes{margin-top:22px;font-family:var(--mono);font-size:.74rem;display:grid;gap:8px}
+        .hashes div{display:flex;gap:12px;align-items:center;padding:9px 12px;border-radius:8px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
+        .hashes .lbl{color:var(--text-3);width:70px;flex-shrink:0}
+        .hashes .h{color:var(--text-2);overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
+        .hashes .h mark{background:transparent;color:var(--rose);font-weight:600}
+        .hashes .badge{margin-left:auto}
+
+        .timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative}
+        .timeline::before{content:"";position:absolute;top:22px;left:calc(12.5% + 22px);right:calc(12.5% + 22px);height:1px;background:linear-gradient(90deg,var(--cyan),var(--emerald));opacity:.35}
+        .step{padding:0 20px;text-align:center}
+        .step .n{width:44px;height:44px;margin:0 auto 22px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-weight:600;color:var(--cyan);background:var(--bg);border:1px solid rgba(34,211,238,.5);box-shadow:0 0 0 6px var(--bg),0 0 0 7px rgba(34,211,238,.15);position:relative}
+        .step h4{font-family:var(--display);font-size:1.02rem;font-weight:700;margin-bottom:6px}
+        .step p{color:var(--text-2);font-size:.9rem}
+
+        .threats{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:center}
+        .threat-list{display:grid;gap:12px}
+        .threat{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:16px 18px;border-radius:12px;font-size:.9rem;transition:.25s}
+        .threat:hover{border-color:var(--line-strong);transform:translateX(4px)}
+        .threat .sev{width:8px;height:8px;border-radius:50%}
+        .sev.high{background:var(--rose);box-shadow:0 0 12px var(--rose)}
+        .sev.med{background:var(--amber);box-shadow:0 0 12px var(--amber)}
+        .sev.low{background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+        .threat b{display:block;font-weight:600}
+        .threat small{color:var(--text-3);font-family:var(--mono);font-size:.74rem}
+        .threat .when{font-family:var(--mono);font-size:.74rem;color:var(--text-3)}
+        .checks{list-style:none;display:grid;gap:12px;margin-top:26px}
+        .checks li{display:flex;gap:12px;align-items:flex-start;color:var(--text-2);font-size:.97rem}
+        .checks svg{width:18px;height:18px;flex-shrink:0;stroke:var(--emerald);margin-top:3px}
+
+        .cta{text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:70px 40px;position:relative;overflow:hidden}
+        .cta::before{content:"";position:absolute;inset:0;background:radial-gradient(500px 300px at 50% 0%, rgba(34,211,238,.10), transparent 70%)}
+        .cta .free{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.78rem;color:var(--emerald);margin-bottom:20px;position:relative}
+        .cta h2{position:relative}
+        .cta p{color:var(--text-2);max-width:480px;margin:0 auto 32px;position:relative}
+        .cta .btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;position:relative}
+
+        .site-footer{border-top:1px solid var(--line);padding:64px 0 30px}
+        .footer-grid{display:grid;grid-template-columns:1.2fr 2fr;gap:60px;margin-bottom:40px}
+        .footer-brand p{color:var(--text-2);font-size:.92rem;margin:16px 0 20px;max-width:320px}
+        .social-links{display:flex;gap:10px}
+        .social-links a,.social-badge{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;color:var(--text-2);border:1px solid var(--line-strong);background:rgba(255,255,255,.02);transition:.2s}
+        .social-links a svg{width:18px;height:18px;fill:currentColor}
+        .social-links a:hover{color:var(--cyan);border-color:rgba(34,211,238,.4);background:var(--cyan-soft);transform:translateY(-2px);box-shadow:0 4px 12px rgba(34,211,238,.15)}
+        .social-badge{width:auto;padding:0 12px;gap:8px;font-family:var(--mono);font-size:.74rem;cursor:default}
+        .footer-links{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+        .link-col h4{font-family:var(--display);color:var(--text);font-size:1.05rem;font-weight:700;margin-bottom:24px}
+        .link-col a{display:block;color:var(--text-2);font-size:.92rem;margin-bottom:14px;transition:color .2s}
+        .link-col a:hover{color:var(--cyan)}
+        .footer-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:30px;border-top:1px solid var(--line);flex-wrap:wrap;gap:20px}
+        .footer-bottom .mono{font-family:var(--mono);font-size:.75rem;color:var(--text-3);letter-spacing:.02em}
+        .system-status{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:.75rem;color:var(--text-2);background:rgba(255,255,255,.02);padding:6px 14px;border-radius:999px;border:1px solid var(--line);transition:border-color .2s}
+        .system-status:hover{border-color:var(--emerald)}
+
+        .reveal{opacity:1;transform:none}
+
+        /* ============ SLIDE PANEL ============ */
+        .scrim{position:fixed;top:68px;left:0;right:0;bottom:0;background:rgba(2,4,8,.65);backdrop-filter:blur(2px);z-index:40;opacity:0;pointer-events:none;transition:opacity .35s ease}
+        .scrim.open{opacity:1;pointer-events:auto}
+        .slide-panel{position:fixed;top:68px;right:0;bottom:0;width:min(440px,100vw);background:var(--panel);border-left:1px solid var(--line-strong);z-index:41;transform:translateX(100%);transition:transform .38s cubic-bezier(.2,.8,.2,1);overflow-y:auto;box-shadow:-30px 0 60px -20px rgba(0,0,0,.6)}
+        .slide-panel.open{transform:translateX(0)}
+        .panel-inner{padding:32px}
+        .panel-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+        .panel-close{width:34px;height:34px;border-radius:8px;border:1px solid var(--line-strong);background:rgba(255,255,255,.02);display:grid;place-items:center;cursor:pointer;color:var(--text-2)}
+        .panel-close:hover{color:var(--text);border-color:var(--cyan)}
+        .panel-close svg{width:16px;height:16px}
+
+        .tab-switch{display:flex;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:28px}
+        .tab-btn{flex:1;padding:9px;border:none;background:none;border-radius:8px;color:var(--text-2);font-family:inherit;font-weight:600;font-size:.85rem;cursor:pointer;transition:.2s}
+        .tab-btn.active{background:var(--cyan);color:#03141a}
+
+        .auth-view{display:none}
+        .auth-view.active{display:block}
+
+        .panel-header{margin-bottom:24px}
+        .panel-header h1{font-family:var(--display);font-size:1.35rem;font-weight:700;margin-bottom:6px;letter-spacing:-.02em}
+        .panel-header p{color:var(--text-2);font-size:.92rem}
+
+        .form-group{margin-bottom:18px}
+        .label-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+        label{font-family:var(--mono);font-size:.72rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text-2)}
+        .forgot-link{font-size:.82rem;color:var(--cyan)}
+        .forgot-link:hover{color:#fff;text-decoration:underline}
+        .input-wrap{position:relative}
+        input{width:100%;padding:13px 15px;background:rgba(0,0,0,.4);border:1px solid var(--line-strong);border-radius:10px;color:var(--text);font-family:var(--mono);font-size:.92rem;transition:.2s ease;outline:none}
+        input.has-toggle{padding-right:44px}
+        input::placeholder{color:var(--text-3)}
+        input:focus{border-color:var(--cyan);background:rgba(0,0,0,.6);box-shadow:0 0 0 4px var(--cyan-soft)}
+        .eye-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;padding:4px;color:var(--text-3);display:flex}
+        .eye-toggle:hover{color:var(--cyan)}
+        .eye-toggle svg{width:18px;height:18px}
+
+        .strength-track{height:5px;background:rgba(0,0,0,.4);border-radius:3px;overflow:hidden;margin-top:9px}
+        .strength-fill{height:100%;width:0%;border-radius:3px;background:var(--rose);transition:width .25s ease,background .25s ease}
+        .strength-label{font-family:var(--mono);font-size:.68rem;color:var(--text-3);margin-top:6px}
+        .req-list{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+        .req-list li{font-family:var(--mono);font-size:.66rem;color:var(--text-3);display:flex;align-items:center;gap:6px}
+        .req-list li.met{color:var(--emerald)}
+        .req-list li .rdot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
+        .match-note{font-family:var(--mono);font-size:.68rem;margin-top:6px;color:var(--text-3)}
+        .match-note.ok{color:var(--emerald)}
+        .match-note.bad{color:var(--rose)}
+
+        .btn-solid.full{width:100%;justify-content:center;margin-top:8px}
+        .btn-solid.full:disabled{opacity:.4;cursor:not-allowed;box-shadow:none;transform:none}
+
+        .msg{font-size:.82rem;padding:10px 13px;border-radius:9px;margin-bottom:18px;font-weight:600;font-family:var(--mono)}
+        .msg.error{background:var(--rose-soft);color:var(--rose);border:1px solid rgba(251,113,133,.3)}
+        .msg.ok{background:var(--emerald-soft);color:var(--emerald);border:1px solid rgba(52,211,153,.3)}
+
+        .security-badge{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:22px;padding-top:22px;border-top:1px solid var(--line);font-family:var(--mono);font-size:.7rem;color:var(--text-3)}
+        .security-badge svg{width:14px;height:14px;stroke:var(--emerald)}
+        .role-note{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:13px 15px;font-size:.8rem;color:var(--text-2);margin-top:20px}
+        .role-note b{color:var(--cyan);font-family:var(--mono)}
+
+        @media(max-width:980px){
+            .hero{grid-template-columns:1fr;gap:44px;padding-top:64px}
+            .stats,.bento,.timeline{grid-template-columns:repeat(2,1fr)}
+            .cell.wide{grid-column:span 2}
+            .timeline::before{display:none}
+            .step{margin-bottom:34px;text-align:left}
+            .step .n{margin:0 0 16px}
+            .threats{grid-template-columns:1fr}
+            .links{display:none}
+        }
+        @media(max-width:900px){ .footer-grid{grid-template-columns:1fr;gap:40px} }
+        @media(max-width:600px){
+            .stats,.bento,.timeline{grid-template-columns:1fr}
+            .cell.wide{grid-column:span 1}
+            .stats div{border-right:0;border-bottom:1px solid var(--line)}
+            .brand small,.actions .btn-ghost{display:none}
+            .footer-links{grid-template-columns:repeat(2,1fr)}
+            .footer-bottom{flex-direction:column-reverse;align-items:flex-start}
+            .slide-panel{width:100vw}
+        }
+    </style>
+</head>
+<body>
+
+<div class="backdrop"></div>
+
+<header class="nav">
+    <div class="wrap">
+        <a href="#" class="brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      </span>
+            ZeroDrift <small>WEB DEFENSE</small>
+        </a>
+        <nav class="links">
+            <a href="#platform">Platform</a>
+            <a href="#how">How it works</a>
+            <a href="#threats">Detection</a>
+        </nav>
+        <div class="actions">
+            <a href="#" class="btn btn-ghost" id="openSource" title="GitHub link will be added after deployment">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+                Source
+            </a>
+            <button class="btn btn-ghost" onclick="openPanel('login')">Sign in</button>
+            <button class="btn btn-solid" onclick="openPanel('signup')">Open Console →</button>
+        </div>
+    </div>
+</header>
+
+<main class="wrap">
+    <section class="hero">
+        <div>
+            <div class="pill"><span class="dot"></span> Continuous monitoring · Self-hosted</div>
+            <h1>Know the second your site is <em>tampered with.</em></h1>
+            <p>ZeroDrift fingerprints every page you register with SHA-256, re-checks it every 60 seconds, and reads your access logs for SQL injection and XSS in real time. When something drifts, you're the first to know.</p>
+            <div class="hero-cta">
+                <button class="btn btn-solid btn-lg" onclick="openPanel('signup')">Create account</button>
+                <a href="#how" class="btn btn-ghost btn-lg">See how it works</a>
+            </div>
+            <div class="trust">
+                <span><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Self-hosted, own your data</span>
+                <span><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> No agents to install</span>
+                <span><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Docker-ready</span>
+            </div>
+        </div>
+
+        <div class="console" aria-hidden="true">
+            <div class="console-bar"><i></i><i></i><i></i><span>zerodrift — monitor · cycle 60s</span></div>
+            <div class="console-status">
+                <div><b class="ok" id="statAssets">0</b><small>assets healthy</small></div>
+                <div><b class="warn" id="statDrift">0</b><small>integrity drift</small></div>
+                <div><b id="statBlocked">0</b><small>payloads flagged</small></div>
+            </div>
+            <div class="console-log" id="log"></div>
+        </div>
+    </section>
+
+    <div class="stats reveal">
+        <div><b>60<span>s</span></b><small>re-verification cycle</small></div>
+        <div><b>SHA<span>-256</span></b><small>baseline fingerprinting</small></div>
+        <div><b>&lt;1<span>s</span></b><small>alert dispatch on drift</small></div>
+        <div><b>Self<span>-hosted</span></b><small>your server, your data</small></div>
+    </div>
+
+    <section id="platform">
+        <div class="sec-head reveal">
+            <div class="kicker">Platform</div>
+            <h2>Everything a small team needs to keep a site honest.</h2>
+            <p>No agents, no SDKs. Register a URL and ZeroDrift starts watching.</p>
+        </div>
+
+        <div class="bento">
+            <div class="cell wide reveal">
+                <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg></div>
+                <h3>Hash-diff defacement detection</h3>
+                <p>Each asset gets a cryptographic baseline. Every cycle, the live response is hashed and compared byte-for-byte. A single changed character is enough to trip it.</p>
+                <div class="hashes">
+                    <div><span class="lbl">baseline</span><span class="h">a3f1c9e2 7b4d 5e8f 91a0 c6d2b7e4f0a1 3c5d…</span><span class="tag ok badge">STORED</span></div>
+                    <div><span class="lbl">live</span><span class="h">a3f1c9e2 7b4d 5e8f <mark>e07b 41ff9a20d3c8 9b21</mark>…</span><span class="tag alert badge">DRIFT</span></div>
+                </div>
+            </div>
+            <div class="cell reveal">
+                <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></div>
+                <h3>Live WAF log analysis</h3>
+                <p>Screens incoming access-log lines and pattern-matches for <code>UNION SELECT</code>, <code>&lt;script&gt;</code> and similar signatures.</p>
+            </div>
+            <div class="cell reveal">
+                <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+                <h3>Instant alerts</h3>
+                <p>Email plus a live banner in the console the moment integrity drifts or an attack pattern is seen.</p>
+            </div>
+            <div class="cell reveal">
+                <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+                <h3>Visual defacement diff</h3>
+                <p>Headless-browser screenshots compared against a stored baseline to catch visual changes hashing alone can miss.</p>
+            </div>
+            <div class="cell reveal">
+                <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+                <h3>Full audit trail</h3>
+                <p>Every check, every hash, every alert is kept with a timestamp — a PDF report is a click away.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="how">
+        <div class="sec-head reveal">
+            <div class="kicker">How it works</div>
+            <h2>Four steps. About two minutes.</h2>
+        </div>
+        <div class="timeline">
+            <div class="step reveal"><div class="n">01</div><h4>Register a URL</h4><p>Add any public page from the console. No install on your server.</p></div>
+            <div class="step reveal"><div class="n">02</div><h4>Baseline is hashed</h4><p>ZeroDrift fetches the clean page and stores its SHA-256 fingerprint.</p></div>
+            <div class="step reveal"><div class="n">03</div><h4>Checked every 60s</h4><p>The live page is re-hashed and compared. Logs are scanned in parallel.</p></div>
+            <div class="step reveal"><div class="n">04</div><h4>You get notified</h4><p>Drift or attack pattern found → email + console alert, instantly.</p></div>
+        </div>
+    </section>
+
+    <section id="threats">
+        <div class="threats">
+            <div class="reveal">
+                <div class="kicker">Detection</div>
+                <h2>The attacks it's built to catch.</h2>
+                <p style="color:var(--text-2)">Signatures are tuned for the things that actually hit small and mid-size web apps.</p>
+                <ul class="checks">
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Homepage and landing page defacement</li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Injected scripts and iframes</li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> SQL injection attempts in query strings</li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Reflected and stored XSS payloads</li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Known-malicious source IPs via AbuseIPDB lookup</li>
+                </ul>
+            </div>
+
+            <div class="threat-list reveal">
+                <div class="threat"><span class="sev high"></span><div><b>Integrity drift — /index.html</b><small>hash mismatch</small></div><span class="when">just now</span></div>
+                <div class="threat"><span class="sev high"></span><div><b>SQLi pattern — /login</b><small>' OR 1=1 --</small></div><span class="when">2m ago</span></div>
+                <div class="threat"><span class="sev med"></span><div><b>XSS attempt — /search?q=</b><small>&lt;script&gt;alert(1)&lt;/script&gt;</small></div><span class="when">9m ago</span></div>
+                <div class="threat"><span class="sev low"></span><div><b>Baseline re-established</b><small>manual approval</small></div><span class="when">31m ago</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="cta reveal">
+            <h2>Put a guard on your site tonight.</h2>
+            <p>Create an account, register your first URL, and let ZeroDrift take it from there.</p>
+            <div class="btns">
+                <button class="btn btn-solid btn-lg" onclick="openPanel('signup')">Create account</button>
+                <button class="btn btn-ghost btn-lg" onclick="openPanel('login')">Sign in to console</button>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="wrap">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a href="#" class="brand">
+          <span class="brand-mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+                    ZeroDrift <small>WEB DEFENSE</small>
+                </a>
+                <p>Continuous integrity monitoring and live WAF log analysis. Detect defacement before your users do.</p>
+                <div class="social-links">
+                    <a href="https://x.com/agashish2517" target="_blank" aria-label="Twitter / X"><svg viewBox="0 0 24 24" stroke="none"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+                    <a href="https://discordapp.com/users/1523605479559921727" target="_blank" aria-label="Discord">
+                        <svg viewBox="0 0 24 24" stroke="none"><path d="M20.317 4.369a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.211.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.073.073 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.128 12.3 12.3 0 0 1-1.873.891.076.076 0 0 0-.04.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.331c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.418 2.157-2.418 1.21 0 2.176 1.094 2.157 2.418 0 1.334-.955 2.419-2.157 2.419zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.418 2.157-2.418 1.21 0 2.176 1.094 2.157 2.418 0 1.334-.946 2.419-2.157 2.419z"/></svg>
+                    </a>
+                </div>
+            </div>
+            <div class="footer-links">
+                <div class="link-col"><h4>Product</h4><a href="#platform">Features</a><a href="#how">How it Works</a><a href="#threats">Detection Engine</a></div>
+                <div class="link-col"><h4>Developers</h4><a href="#" id="footerSource">GitHub Repo</a><a href="#">REST API</a><a href="#">Documentation</a></div>
+                <div class="link-col"><h4>Account</h4><a href="#" onclick="openPanel('signup');return false;">Create account</a><a href="#" onclick="openPanel('login');return false;">Sign in</a></div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span class="mono">© 2026 ZeroDrift · Cyber Defacement Monitoring &amp; WAF Log Analyzer</span>
+            <a href="#" class="system-status"><span class="dot"></span>All systems operational</a>
+        </div>
+    </div>
+</footer>
+
+<!-- ============ SLIDE PANEL: LOGIN / SIGNUP ============ -->
+<div class="scrim" id="scrim" onclick="closePanel()"></div>
+<aside class="slide-panel" id="slidePanel">
+    <div class="panel-inner">
+        <div class="panel-top">
+            <a href="#" class="brand" style="font-size:1rem">
+        <span class="brand-mark" style="width:30px;height:30px">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        </span>
+                ZeroDrift
+            </a>
+            <button class="panel-close" onclick="closePanel()" aria-label="Close">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+
+        <div class="tab-switch">
+            <button class="tab-btn" id="tabLoginBtn" onclick="switchTab('login')">Sign in</button>
+            <button class="tab-btn" id="tabSignupBtn" onclick="switchTab('signup')">Create account</button>
+        </div>
+
+        <!-- LOGIN VIEW -->
+        <div class="auth-view" id="view-login">
+            <div class="panel-header">
+                <h1>Console sign-in</h1>
+                <p>Enter your credentials to access the console.</p>
+            </div>
+
+            <div class="msg error" th:if="${param.error}">Invalid username or password.</div>
+            <div class="msg ok" th:if="${param.logout}">You've been signed out.</div>
+            <div class="msg ok" th:if="${param.registered}">Account created. You can sign in now.</div>
+            <div class="msg ok" th:if="${param.reset}">Password updated. You can sign in now.</div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" name="username" placeholder="jdoe" required>
+                </div>
+                <div class="form-group">
+                    <div class="label-row">
+                        <label>Password</label>
+                        <a th:href="@{/forgot-password}" class="forgot-link">Forgot password?</a>
+                    </div>
+                    <div class="input-wrap">
+                        <input type="password" name="password" id="loginPw" class="has-toggle" placeholder="••••••••" required>
+                        <button type="button" class="eye-toggle" data-target="loginPw" aria-label="Show password">
+                            <svg class="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-solid full">
+                    Authenticate
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
+            </form>
+
+            <div class="security-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Passwords hashed with BCrypt
+            </div>
+        </div>
+
+        <!-- SIGNUP VIEW -->
+        <div class="auth-view" id="view-signup">
+            <div class="panel-header">
+                <h1>Create your account</h1>
+                <p>Register to start monitoring your sites.</p>
+            </div>
+
+            <div class="msg error" th:if="${error}" th:text="${error}"></div>
+
+            <form th:action="@{/signup}" method="post" id="signupForm">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" name="username" th:value="${username}" placeholder="jdoe" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" name="email" th:value="${email}" placeholder="you@company.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="input-wrap">
+                        <input type="password" name="password" id="signupPw" class="has-toggle" placeholder="••••••••" required minlength="8">
+                        <button type="button" class="eye-toggle" data-target="signupPw" aria-label="Show password">
+                            <svg class="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                    <div class="strength-track"><div class="strength-fill" id="strengthFill"></div></div>
+                    <div class="strength-label" id="strengthText">Enter a password</div>
+                    <ul class="req-list" id="reqList">
+                        <li data-req="len"><span class="rdot"></span> 8+ characters</li>
+                        <li data-req="upper"><span class="rdot"></span> Uppercase letter</li>
+                        <li data-req="lower"><span class="rdot"></span> Lowercase letter</li>
+                        <li data-req="digit"><span class="rdot"></span> Number</li>
+                        <li data-req="special"><span class="rdot"></span> Special character</li>
+                    </ul>
+                </div>
+                <div class="form-group">
+                    <label>Confirm password</label>
+                    <div class="input-wrap">
+                        <input type="password" name="confirmPassword" id="confirmPw" class="has-toggle" placeholder="••••••••" required>
+                        <button type="button" class="eye-toggle" data-target="confirmPw" aria-label="Show password">
+                            <svg class="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                    <div class="match-note" id="matchNote"></div>
+                </div>
+                <button type="submit" class="btn btn-solid full" id="submitBtn">
+                    Create account
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
+            </form>
+
+            <div class="role-note">
+                Every account gets its own workspace — register your sites, run continuous integrity checks, and review your own threat feed independently.
+            </div>
+        </div>
+    </div>
+</aside>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    var openPanelFlag = /*[[${openPanel}]]*/ null;
+    /*]]>*/
+</script>
+<script th:inline="none">
+    const rows = [
+        ['info' ,'INFO' ,'cycle started · assets queued'],
+        ['ok'   ,'OK'   ,'GET /               sha256 match'],
+        ['ok'   ,'OK'   ,'GET /login          sha256 match'],
+        ['warn' ,'WAF'  ,'203.0.113.42  /login?id=1\' OR 1=1--  → SQLi'],
+        ['ok'   ,'OK'   ,'GET /about          sha256 match'],
+        ['alert','DRIFT','GET /index.html     content changed'],
+        ['info' ,'MAIL' ,'alert dispatched to registered email'],
+        ['warn' ,'WAF'  ,'198.51.100.7  /search?q=\x3cscript>  → XSS'],
+        ['ok'   ,'OK'   ,'GET /blog           sha256 match'],
+        ['info' ,'INFO' ,'cycle complete · next in 60s'],
+    ];
+    const log = document.getElementById('log');
+    let i = 0;
+    let assets = 0, drift = 0, blocked = 0;
+    function stamp(){ return new Date().toTimeString().slice(0,8); }
+    function push(){
+        const r = rows[i % rows.length]; i++;
+        if (r[0] === 'ok') assets++;
+        if (r[0] === 'alert') drift++;
+        if (r[0] === 'warn') blocked++;
+        document.getElementById('statAssets').textContent = assets;
+        document.getElementById('statDrift').textContent = drift;
+        document.getElementById('statBlocked').textContent = blocked;
+        const el = document.createElement('div');
+        el.className = 'line';
+        el.innerHTML = `<span class="t">${stamp()}</span><span class="tag ${r[0]}">${r[1]}</span><span>${r[2].replace(/</g,'&lt;')}</span>`;
+        log.appendChild(el);
+        if (log.children.length > 11) log.removeChild(log.firstChild);
+        setTimeout(push, 900 + Math.random()*900);
+    }
+    push();
+
+    document.getElementById('openSource').addEventListener('click', e => { e.preventDefault(); alert('GitHub link will be added after deployment.'); });
+    document.getElementById('footerSource').addEventListener('click', e => { e.preventDefault(); alert('GitHub link will be added after deployment.'); });
+
+    /* ---------- slide panel ---------- */
+    const scrim = document.getElementById('scrim');
+    const panel = document.getElementById('slidePanel');
+
+    function openPanel(tab){
+        document.body.classList.add('panel-open');
+        scrim.classList.add('open');
+        panel.classList.add('open');
+        switchTab(tab || 'login');
+    }
+    function closePanel(){
+        document.body.classList.remove('panel-open');
+        scrim.classList.remove('open');
+        panel.classList.remove('open');
+    }
+    function switchTab(tab){
+        document.getElementById('view-login').classList.toggle('active', tab === 'login');
+        document.getElementById('view-signup').classList.toggle('active', tab === 'signup');
+        document.getElementById('tabLoginBtn').classList.toggle('active', tab === 'login');
+        document.getElementById('tabSignupBtn').classList.toggle('active', tab === 'signup');
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+
+    if (openPanelFlag) { openPanel(openPanelFlag); }
+
+    /* ---------- eye toggles ---------- */
+    const eyeOpen = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    const eyeClosed = '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.6 21.6 0 0 1 5.06-6.06M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.6 21.6 0 0 1-2.94 4.24"/><path d="M9.53 9.53a3 3 0 1 0 4.24 4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+    document.querySelectorAll('.eye-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const input = document.getElementById(btn.dataset.target);
+            const icon = btn.querySelector('.eyeIcon');
+            const isPw = input.type === 'password';
+            input.type = isPw ? 'text' : 'password';
+            icon.innerHTML = isPw ? eyeClosed : eyeOpen;
+        });
+    });
+
+    /* ---------- password strength ---------- */
+    const pw = document.getElementById('signupPw');
+    const confirmPw = document.getElementById('confirmPw');
+    const strengthFill = document.getElementById('strengthFill');
+    const strengthText = document.getElementById('strengthText');
+    const matchNote = document.getElementById('matchNote');
+    const submitBtn = document.getElementById('submitBtn');
+    const reqItems = document.querySelectorAll('#reqList li');
+
+    function checkRequirements(value){
+        return {
+            len: value.length >= 8,
+            upper: /[A-Z]/.test(value),
+            lower: /[a-z]/.test(value),
+            digit: /\d/.test(value),
+            special: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(value)
+        };
+    }
+    function updateStrength(){
+        const reqs = checkRequirements(pw.value);
+        let met = 0;
+        reqItems.forEach(li => { const isMet = reqs[li.dataset.req]; li.classList.toggle('met', isMet); if (isMet) met++; });
+        strengthFill.style.width = (met/5*100) + '%';
+        if (pw.value.length === 0){ strengthText.textContent = 'Enter a password'; strengthFill.style.background = '#fb7185'; }
+        else if (met <= 2){ strengthText.textContent = 'Weak'; strengthFill.style.background = '#fb7185'; }
+        else if (met <= 4){ strengthText.textContent = 'Fair'; strengthFill.style.background = '#fbbf24'; }
+        else { strengthText.textContent = 'Strong'; strengthFill.style.background = '#34d399'; }
+        checkMatch();
+        submitBtn.disabled = !(met === 5 && pw.value === confirmPw.value && pw.value.length > 0);
+    }
+    function checkMatch(){
+        if (confirmPw.value.length === 0){ matchNote.textContent = ''; matchNote.className = 'match-note'; return; }
+        if (pw.value === confirmPw.value){ matchNote.textContent = '✓ Passwords match'; matchNote.className = 'match-note ok'; }
+        else { matchNote.textContent = '✗ Passwords do not match'; matchNote.className = 'match-note bad'; }
+    }
+    pw.addEventListener('input', updateStrength);
+    confirmPw.addEventListener('input', updateStrength);
+    document.getElementById('signupForm').addEventListener('submit', e => {
+        const reqs = checkRequirements(pw.value);
+        if (!Object.values(reqs).every(Boolean) || pw.value !== confirmPw.value) e.preventDefault();
+    });
+    updateStrength();
+</script>
+</body>
+</html>

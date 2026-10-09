@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>defacement-monitor · console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+    <style>
+        :root[data-theme="dark"] {
+            --bg: #0a0e15; --surface: #0d121b; --raised: #121826; --border: #1e2733;
+            --text: #dfe4ec; --muted: #6b7686; --dim: #4b5563;
+            --critical: #ff5c5c; --high: #ffb454; --ok: #34d399; --link: #6c93ff;
+        }
+        :root[data-theme="light"] {
+            --bg: #f6f7f9; --surface: #ffffff; --raised: #eef0f3; --border: #e2e5ea;
+            --text: #14181f; --muted: #6b7686; --dim: #98a1ad;
+            --critical: #d43d3d; --high: #b8720a; --ok: #1f9d63; --link: #2f5fd6;
+        }
+        * { box-sizing: border-box; }
+        html { color-scheme: dark light; scroll-behavior: smooth; }
+        body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; font-size: 14px; line-height: 1.5; }
+        .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+        .serif { font-family: 'Source Serif 4', Georgia, serif; }
+        a { color: var(--link); }
+        button { font-family: inherit; }
+        p { color: var(--muted); }
+
+        .topbar { display: flex; align-items: center; justify-content: space-between; padding: 13px 24px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 10px; position: sticky; top: 0; background: var(--bg); z-index: 40; }
+        .brand { display: flex; align-items: baseline; gap: 10px; font-weight: 600; font-size: 15px; }
+        .brand-mark { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--ok); }
+        .brand-sub { color: var(--muted); font-weight: 400; font-size: 13px; }
+        .nav-links { display:flex; gap:18px; margin-left: 22px; font-size: 12.5px; }
+        .nav-links a { color: var(--muted); text-decoration: none; }
+        .nav-links a:hover { color: var(--text); }
+        .topbar-right { display: flex; align-items: center; gap: 16px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+        .status-readout { display: flex; align-items: center; gap: 7px; }
+        .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); position: relative; }
+        .status-dot::after { content:''; position:absolute; inset:-4px; border-radius:50%; border:1px solid var(--ok); opacity:0; animation: ping 2.4s ease-out infinite; }
+        @keyframes ping { 0% { transform: scale(.6); opacity: .6; } 100% { transform: scale(2.2); opacity: 0; } }
+        .kbd { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; background: var(--raised); border: 1px solid var(--border); border-bottom-width: 2px; padding: 1px 5px; border-radius: 3px; color: var(--muted); }
+        .theme-switch, .refresh-link, .cmdk-btn { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: none; border: 1px solid var(--border); color: var(--muted); padding: 4px 10px; border-radius: 3px; cursor: pointer; display:flex; align-items:center; gap:6px; }
+        .theme-switch:hover, .refresh-link:hover, .cmdk-btn:hover { color: var(--text); border-color: var(--muted); }
+        .refresh-link.spinning svg { animation: spin .6s linear; }
+        @keyframes spin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+
+        .overview { padding: 34px 24px 30px; border-bottom: 1px solid var(--border); max-width: 1160px; margin: 0 auto; }
+        .overview-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; }
+        @media (max-width: 900px) { .overview-grid { grid-template-columns: 1fr; } }
+        .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ok); margin-bottom: 10px; }
+        .overview h1 { font-family: 'Source Serif 4', serif; font-size: 28px; font-weight: 600; margin: 0 0 12px; line-height: 1.3; color: var(--text); }
+        .overview .lede { font-size: 14px; color: var(--muted); max-width: 60ch; margin: 0 0 16px; }
+        .overview .lede b { color: var(--text); font-weight: 600; }
+        .pipeline { display: flex; align-items: center; flex-wrap: wrap; gap: 0; margin-top: 18px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
+        .pipeline .step { border: 1px solid var(--border); background: var(--surface); padding: 6px 11px; border-radius: 4px; color: var(--text); }
+        .pipeline .arrow { color: var(--dim); padding: 0 8px; }
+        .facts { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+        .facts .fact { display: flex; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+        .facts .fact:last-child { border-bottom: none; }
+        .facts .fact .k { color: var(--muted); }
+        .facts .fact .v { font-family: 'JetBrains Mono', monospace; color: var(--text); }
+
+        .metrics { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--border); }
+        .metric { padding: 18px 22px; border-right: 1px solid var(--border); position: relative; overflow: hidden; }
+        .metric:last-child { border-right: none; }
+        .metric-top { display:flex; justify-content:space-between; align-items:flex-start; }
+        .metric-label { color: var(--muted); font-size: 11.5px; margin-bottom: 6px; }
+        .metric-value { font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 700; }
+        .metric-value.crit-c { color: var(--critical); }
+        .metric-sub { font-size: 11px; color: var(--dim); margin-top: 3px; }
+        .spark { opacity: .8; }
+        .flash { animation: flash .5s ease; }
+        @keyframes flash { 0% { opacity: .25; } 100% { opacity: 1; } }
+        @media (max-width: 700px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+
+        .section-head { max-width: 1160px; margin: 0 auto; padding: 30px 24px 4px; }
+        .section-head .eyebrow { margin-bottom: 6px; }
+        .section-head h2 { font-family: 'Source Serif 4', serif; font-size: 20px; font-weight: 600; margin: 0 0 6px; }
+        .section-head p { max-width: 70ch; font-size: 13px; margin: 0; }
+
+        main.console { display: grid; grid-template-columns: 1.8fr 1fr; gap: 1px; background: var(--border); align-items: start; }
+        @media (max-width: 980px) { main.console { grid-template-columns: 1fr; } }
+        .panel { background: var(--bg); }
+        .stack > .panel + .panel { border-top: 1px solid var(--border); margin-top: 1px; }
+        .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--border); gap: 10px; flex-wrap: wrap; }
+        .panel-title { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+        .panel-title .count { color: var(--muted); font-weight: 400; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+        .panel-actions { display: flex; align-items: center; gap: 10px; }
+
+        .tabs { display: flex; gap: 2px; background: var(--raised); border-radius: 4px; padding: 2px; }
+        .tab-btn { background: none; border: none; color: var(--muted); font-size: 11.5px; padding: 4px 10px; border-radius: 3px; cursor: pointer; font-family: 'JetBrains Mono', monospace; }
+        .tab-btn.active { background: var(--surface); color: var(--text); }
+        .tab-btn:hover { color: var(--text); }
+
+        .filter-input { background: transparent; border: none; border-bottom: 1px solid var(--border); color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 4px 2px; width: 160px; }
+        .filter-input:focus { outline: none; border-color: var(--link); }
+        .filter-input::placeholder { color: var(--muted); }
+
+        .sort-btn { background: none; border: 1px solid var(--border); color: var(--muted); font-size: 11px; padding: 3px 8px; border-radius: 3px; cursor: pointer; font-family: 'JetBrains Mono', monospace; }
+        .sort-btn:hover { color: var(--text); }
+
+        .feed { max-height: 560px; overflow-y: auto; }
+        .feed::-webkit-scrollbar { width: 8px; }
+        .feed::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        .feed-item { border-bottom: 1px solid var(--border); }
+        .feed-row { display: grid; grid-template-columns: 74px 130px 1fr 150px 16px; gap: 12px; padding: 9px 20px; font-family: 'JetBrains Mono', monospace; font-size: 12px; align-items: center; cursor: pointer; }
+        .feed-row:hover { background: color-mix(in srgb, var(--link) 6%, transparent); }
+        .feed-row.new-row { animation: rowIn .35s ease; }
+        @keyframes rowIn { from { opacity: 0; transform: translateY(-3px); background: color-mix(in srgb, var(--link) 14%, transparent);} to { opacity: 1; transform: translateY(0); } }
+        .sev-tag { display: inline-block; padding: 1px 7px; border-radius: 3px; font-size: 10.5px; font-weight: 700; width: fit-content; }
+        .sev-tag.crit { background: color-mix(in srgb, var(--critical) 18%, transparent); color: var(--critical); }
+        .sev-tag.high { background: color-mix(in srgb, var(--high) 18%, transparent); color: var(--high); }
+        .feed-ip { color: var(--text); position:relative; }
+        .feed-ip:hover { color: var(--link); }
+        .feed-ip.copied::after { content:'copied'; position:absolute; left:0; top:-18px; font-size:10px; background:var(--raised); border:1px solid var(--border); padding:1px 6px; border-radius:3px; color:var(--ok); }
+        .feed-type { color: var(--muted); }
+        .feed-time { color: var(--dim); text-align: right; }
+        .caret { color: var(--dim); font-size: 10px; transition: transform .15s ease; }
+        .feed-item.open .caret { transform: rotate(90deg); }
+        .feed-detail { display: none; padding: 12px 20px 16px 20px; background: var(--raised); font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--muted); }
+        .feed-item.open .feed-detail { display: block; }
+        .feed-detail .row { display: flex; gap: 8px; margin-bottom: 4px; }
+        .feed-detail .k { color: var(--dim); min-width: 90px; }
+        .feed-detail .raw { margin-top: 8px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text); white-space: pre-wrap; word-break: break-all; }
+        .feed-detail .copy-btn { font-size:10.5px; border:1px solid var(--border); background:none; color:var(--muted); padding:2px 7px; border-radius:3px; cursor:pointer; margin-top:6px; }
+        .feed-detail .copy-btn:hover { color:var(--text); }
+
+        .site-item { border-bottom: 1px solid var(--border); }
+        .site-item:last-child { border-bottom: none; }
+        .site-row { display: flex; align-items: center; gap: 10px; padding: 11px 20px; font-size: 12.5px; cursor: pointer; }
+        .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; position:relative; }
+        .dot.on { background: var(--ok); }
+        .dot.on::after { content:''; position:absolute; inset:-3px; border-radius:50%; border:1px solid var(--ok); opacity:0; animation: ping 2.4s ease-out infinite; }
+        .dot.off { background: var(--dim); }
+        .site-name { font-weight: 500; }
+        .site-url { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); display: block; text-decoration: none; }
+        .site-url:hover { color: var(--link); }
+        .site-status { margin-left: auto; font-size: 10.5px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+        .site-detail { display: none; padding: 0 20px 12px 37px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--dim); }
+        .site-item.open .site-detail { display: block; }
+        .site-detail .hash { color: var(--muted); word-break: break-all; }
+
+        .alert-row { padding: 10px 20px; border-bottom: 1px solid var(--border); font-size: 12px; }
+        .alert-row:last-child { border-bottom: none; }
+        .alert-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+        .alert-site { font-weight: 500; }
+        .alert-tag { font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 1px 6px; border-radius: 3px; }
+        .alert-tag.open { background: color-mix(in srgb, var(--critical) 18%, transparent); color: var(--critical); }
+        .alert-tag.resolved { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+        .alert-hashes { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--dim); }
+        .alert-time { font-size: 10.5px; color: var(--dim); margin-top: 2px; }
+
+        .lb-row { display: grid; grid-template-columns: 110px 1fr 24px; gap: 10px; align-items: center; padding: 8px 20px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
+        .lb-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+        .lb-fill { height: 100%; background: var(--link); border-radius: 3px; transition: width .5s ease; }
+        .lb-count { text-align: right; color: var(--muted); }
+
+        .meter-row { padding: 9px 20px; }
+        .meter-label { display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; margin-bottom: 5px; }
+        .meter-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+        .meter-fill { height: 100%; border-radius: 3px; transition: width .4s ease; }
+        .meter-fill.crit { background: var(--critical); } .meter-fill.high { background: var(--high); }
+
+        .empty-row { padding: 26px 20px; color: var(--muted); font-size: 12.5px; text-align: center; }
+
+        .taxonomy { max-width: 1160px; margin: 0 auto; padding: 16px 24px 10px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+        @media (max-width: 800px) { .taxonomy { grid-template-columns: 1fr; } }
+        .tax-card { background: var(--bg); padding: 20px 22px; }
+        .tax-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .tax-head h3 { margin: 0; font-size: 14.5px; font-weight: 600; }
+        .tax-sev { font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 2px 8px; border-radius: 3px; font-weight: 700; }
+        .tax-sev.crit { background: color-mix(in srgb, var(--critical) 18%, transparent); color: var(--critical); }
+        .tax-sev.high { background: color-mix(in srgb, var(--high) 18%, transparent); color: var(--high); }
+        .tax-card p { font-size: 12.5px; margin: 0 0 12px; }
+        .tax-card .label { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--dim); text-transform: uppercase; letter-spacing: .04em; margin: 12px 0 6px; }
+        .tax-patterns { display: flex; flex-wrap: wrap; gap: 6px; }
+        .tax-patterns code { font-family: 'JetBrains Mono', monospace; font-size: 11px; background: var(--raised); border: 1px solid var(--border); padding: 2px 7px; border-radius: 3px; color: var(--text); }
+        .tax-example { background: var(--raised); border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); overflow-x: auto; white-space: pre; }
+        .tax-mitre { font-size: 11px; color: var(--dim); margin-top: 10px; }
+        .tax-mitre a { color: var(--dim); text-decoration: underline; text-decoration-style: dotted; }
+
+        .docs { max-width: 1160px; margin: 0 auto; padding: 6px 24px 40px; display: grid; grid-template-columns: 220px 1fr; gap: 34px; }
+        @media (max-width: 900px) { .docs { grid-template-columns: 1fr; } }
+        .docs-toc { position: sticky; top: 70px; align-self: start; }
+        .docs-toc a { display: block; font-size: 12px; color: var(--muted); text-decoration: none; padding: 5px 0; border-left: 2px solid transparent; padding-left: 10px; }
+        .docs-toc a:hover, .docs-toc a.active { color: var(--text); border-left-color: var(--link); }
+        .doc-block { margin-bottom: 30px; padding-bottom: 26px; border-bottom: 1px solid var(--border); }
+        .doc-block:last-child { border-bottom: none; }
+        .doc-block h3 { font-size: 15px; font-weight: 600; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+        .doc-block h3 .step-no { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--dim); border: 1px solid var(--border); width: 20px; height: 20px; border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+        .doc-block p { font-size: 13px; max-width: 72ch; margin: 0 0 10px; }
+        .doc-code { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--muted); overflow-x: auto; margin: 10px 0; }
+        .doc-code .c-key { color: var(--link); }
+        .doc-code .c-str { color: var(--ok); }
+        .doc-note { font-size: 11.5px; color: var(--dim); border-left: 2px solid var(--border); padding-left: 10px; margin-top: 10px; }
+
+        #toastStack { position: fixed; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+        .toast { background: var(--raised); border: 1px solid var(--border); border-left: 3px solid var(--critical); padding: 10px 14px; border-radius: 4px; font-size: 12px; max-width: 300px; box-shadow: 0 6px 18px rgba(0,0,0,.25); animation: toastIn .25s ease; }
+        .toast.high { border-left-color: var(--high); }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
+        .toast .t-ip { font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+
+        #cmdkOverlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:100; align-items:flex-start; justify-content:center; padding-top:14vh; }
+        #cmdkOverlay.open { display:flex; }
+        #cmdkBox { width:100%; max-width:520px; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:0 20px 60px rgba(0,0,0,.4); overflow:hidden; }
+        #cmdkInput { width:100%; background:none; border:none; border-bottom:1px solid var(--border); color:var(--text); font-family:'JetBrains Mono',monospace; font-size:14px; padding:14px 16px; }
+        #cmdkInput:focus { outline:none; }
+        #cmdkList { max-height:300px; overflow-y:auto; }
+        .cmdk-item { padding:10px 16px; font-size:13px; cursor:pointer; display:flex; justify-content:space-between; color:var(--text); }
+        .cmdk-item.active, .cmdk-item:hover { background: var(--raised); }
+        .cmdk-item .hint { color:var(--dim); font-size:11px; font-family:'JetBrains Mono',monospace; }
+
+        #helpOverlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:100; align-items:center; justify-content:center; }
+        #helpOverlay.open { display:flex; }
+        #helpBox { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:20px 24px; width:320px; }
+        #helpBox h3 { margin:0 0 14px; font-size:13px; }
+        .shortcut-row { display:flex; justify-content:space-between; padding:6px 0; font-size:12.5px; color:var(--muted); }
+
+        footer { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; border-top: 1px solid var(--border); flex-wrap: wrap; gap: 10px; max-width: 1160px; margin: 0 auto; }
+        .stack-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+        .stack-tag { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--muted); border: 1px solid var(--border); padding: 2px 8px; border-radius: 3px; }
+        .credit { font-size: 11.5px; color: var(--dim); }
+
+        @media (prefers-reduced-motion: reduce) { .feed-row.new-row, .flash, .toast, .status-dot::after, .dot.on::after { animation: none; } }
+    </style>
+</head>
+<body>
+
+<div id="toastStack"></div>
+
+<div id="cmdkOverlay">
+    <div id="cmdkBox">
+        <input id="cmdkInput" placeholder="jump to a site, ip, or attack type…" autocomplete="off">
+        <div id="cmdkList"></div>
+    </div>
+</div>
+
+<div id="helpOverlay">
+    <div id="helpBox">
+        <h3>keyboard shortcuts</h3>
+        <div class="shortcut-row"><span>open command palette</span><span class="kbd">⌘/ctrl K</span></div>
+        <div class="shortcut-row"><span>focus filter</span><span class="kbd">/</span></div>
+        <div class="shortcut-row"><span>toggle theme</span><span class="kbd">T</span></div>
+        <div class="shortcut-row"><span>refresh now</span><span class="kbd">R</span></div>
+        <div class="shortcut-row"><span>this panel</span><span class="kbd">?</span></div>
+        <div class="shortcut-row"><span>close</span><span class="kbd">esc</span></div>
+    </div>
+</div>
+
+<header class="topbar">
+    <div style="display:flex; align-items:center;">
+        <div class="brand">
+            <span class="brand-mark">[dm]</span>
+            <span>defacement-monitor</span>
+            <span class="brand-sub">/ console</span>
+        </div>
+        <nav class="nav-links">
+            <a href="#overview">overview</a>
+            <a href="#console">live console</a>
+            <a href="#taxonomy">attack taxonomy</a>
+            <a href="#architecture">architecture</a>
+        </nav>
+    </div>
+    <div class="topbar-right">
+        <span class="status-readout"><span class="status-dot"></span> scanning every 60s</span>
+        <span>up <span id="uptime" class="mono">0m 0s</span></span>
+        <span>updated <span id="lastUpdated" class="mono">--:--:--</span></span>
+        <button class="cmdk-btn" id="cmdkBtn">jump to… <span class="kbd">⌘K</span></button>
+        <button class="refresh-link" id="refreshBtn" title="Refresh now (R)">refresh ↻</button>
+        <button class="theme-switch" id="themeToggle">light mode</button>
+        <span class="mono" sec:authentication="name">user</span>
+        <form th:action="@{/logout}" method="post" style="display:inline; margin:0;">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <button type="submit" class="theme-switch">logout</button>
+        </form>
+    </div>
+</header>
+
+<section class="overview" id="overview">
+    <div class="overview-grid">
+        <div>
+            <div class="eyebrow">system overview</div>
+            <h1>Continuous integrity monitoring &amp; edge attack detection for a small web estate.</h1>
+            <p class="lede">
+                This service polls a configured list of websites on a fixed interval, fingerprints each
+                response body with <b>SHA-256</b>, and compares it against the last known-good baseline.
+                A drift in the hash is treated as a candidate defacement event and is logged, alerted on,
+                and surfaced below. Independently, the <b>WAF log analyzer</b> accepts raw Apache/Nginx-style
+                access lines and screens the request target against a small set of signature patterns for
+                SQL injection and cross-site scripting attempts.
+            </p>
+            <p class="lede">
+                Detection here is intentionally simple and auditable — regex and hash comparison rather than
+                a black-box model — so every alert can be traced back to the exact rule that fired.
+            </p>
+            <div class="pipeline">
+                <span class="step">scheduler (60s)</span><span class="arrow">→</span>
+                <span class="step">fetch + SHA-256</span><span class="arrow">→</span>
+                <span class="step">compare baseline</span><span class="arrow">→</span>
+                <span class="step">alert + email</span>
+            </div>
+        </div>
+        <div class="facts">
+            <div class="fact"><span class="k">runtime</span><span class="v">Spring Boot 4.1.0 / Java 21</span></div>
+            <div class="fact"><span class="k">persistence</span><span class="v">MySQL 8 via Spring Data JPA</span></div>
+            <div class="fact"><span class="k">scan interval</span><span class="v">60,000 ms (fixedRate)</span></div>
+            <div class="fact"><span class="k">hash function</span><span class="v">SHA-256</span></div>
+            <div class="fact"><span class="k">log format</span><span class="v">Apache/NCSA combined</span></div>
+            <div class="fact"><span class="k">concurrency</span><span class="v">@Async per-site checks</span></div>
+            <div class="fact"><span class="k">notification</span><span class="v">SMTP (Gmail) on drift</span></div>
+        </div>
+    </div>
+</section>
+
+<div class="metrics">
+    <div class="metric">
+        <div class="metric-top">
+            <div>
+                <div class="metric-label">sites monitored</div>
+                <div class="metric-value" id="statWebsites" th:text="${totalWebsites}">0</div>
+            </div>
+            <svg class="spark" id="sparkWebsites" width="60" height="24"></svg>
+        </div>
+        <div class="metric-sub" id="statWebsitesSub">— active</div>
+    </div>
+    <div class="metric">
+        <div class="metric-top">
+            <div>
+                <div class="metric-label">open alerts</div>
+                <div class="metric-value crit-c" id="statOpenAlerts" th:text="${openAlerts}">0</div>
+            </div>
+            <svg class="spark" id="sparkAlerts" width="60" height="24"></svg>
+        </div>
+        <div class="metric-sub"><span th:text="${totalAlerts}">0</span> total raised</div>
+    </div>
+    <div class="metric">
+        <div class="metric-top">
+            <div>
+                <div class="metric-label">attacks detected</div>
+                <div class="metric-value" id="statAttacks" th:text="${totalAttacks}">0</div>
+            </div>
+            <svg class="spark" id="sparkAttacks" width="60" height="24"></svg>
+        </div>
+        <div class="metric-sub">since app start</div>
+    </div>
+    <div class="metric">
+        <div class="metric-top">
+            <div>
+                <div class="metric-label">critical attacks</div>
+                <div class="metric-value crit-c" id="statCritical" th:text="${criticalAttacks}">0</div>
+            </div>
+            <svg class="spark" id="sparkCritical" width="60" height="24"></svg>
+        </div>
+        <div class="metric-sub">sqli / high-severity</div>
+    </div>
+</div>
+
+<div class="section-head" id="console">
+    <div class="eyebrow">live console</div>
+    <h2>Threat feed &amp; monitored assets</h2>
+    <p>Auto-refreshes every 15 seconds against <code class="mono">/api/websites</code> and <code class="mono">/api/logs/attacks</code>. Click any row to expand raw detail.</p>
+</div>
+<main class="console">
+    <section class="panel">
+        <div class="panel-header">
+            <div class="panel-title">threat feed <span class="count mono" id="feedCount">(0)</span></div>
+            <div class="panel-actions">
+                <div class="tabs" id="sevTabs">
+                    <button class="tab-btn active" data-sev="all">all</button>
+                    <button class="tab-btn" data-sev="Critical">critical</button>
+                    <button class="tab-btn" data-sev="High">high</button>
+                </div>
+                <button class="sort-btn" id="sortBtn">newest ↓</button>
+                <input type="text" id="searchLogs" class="filter-input" placeholder="filter (press /)">
+            </div>
+        </div>
+        <div class="feed" id="feed"></div>
+    </section>
+
+    <aside class="stack">
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">monitored sites <span class="count mono" id="sitesCount">(0)</span></div>
+            </div>
+            <div id="sitesList"></div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">defacement alerts <span class="count mono" id="alertsCount">(0)</span></div>
+            </div>
+            <div id="alertsList"></div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header"><div class="panel-title">top source ips</div></div>
+            <div id="leaderboard"></div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header"><div class="panel-title">severity split</div></div>
+            <div style="padding: 4px 0 16px;">
+                <div class="meter-row">
+                    <div class="meter-label"><span style="color:var(--critical)">critical</span> <span id="critCount" class="mono">0</span></div>
+                    <div class="meter-track"><div class="meter-fill crit" id="critBar" style="width:0%"></div></div>
+                </div>
+                <div class="meter-row">
+                    <div class="meter-label"><span style="color:var(--high)">high</span> <span id="highCount" class="mono">0</span></div>
+                    <div class="meter-track"><div class="meter-fill high" id="highBar" style="width:0%"></div></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+</main>
+
+<div class="section-head" id="taxonomy">
+    <div class="eyebrow">detection reference</div>
+    <h2>Attack taxonomy</h2>
+    <p>Every request line pulled through the log analyzer is checked against the patterns below, in order. First match wins; severity is assigned from a fixed lookup, not inferred.</p>
+</div>
+<div class="taxonomy">
+    <div class="tax-card">
+        <div class="tax-head">
+            <h3>SQL Injection</h3>
+            <span class="tax-sev crit">critical</span>
+        </div>
+        <p>Attempts to alter a backend SQL query by injecting control characters or logical tautologies into a request parameter — most commonly to bypass authentication or exfiltrate data.</p>
+        <div class="label">matched patterns</div>
+        <div class="tax-patterns">
+            <code>union select</code><code>or 1=1</code><code>drop table</code><code>-- </code><code>' or '1'='1</code>
+        </div>
+        <div class="label">example request line</div>
+        <div class="tax-example">GET /login.php?user=admin' OR '1'='1 HTTP/1.1</div>
+        <div class="tax-mitre">Ref: <a href="https://attack.mitre.org/techniques/T1190/" target="_blank">MITRE ATT&amp;CK T1190</a> — Exploit Public-Facing Application</div>
+    </div>
+    <div class="tax-card">
+        <div class="tax-head">
+            <h3>Cross-Site Scripting (XSS)</h3>
+            <span class="tax-sev high">high</span>
+        </div>
+        <p>Injection of client-side script into a request that, if reflected or stored unsanitized, executes in another user's browser session — used for session hijacking and content spoofing.</p>
+        <div class="label">matched patterns</div>
+        <div class="tax-patterns">
+            <code>&lt;script</code><code>javascript:</code><code>onerror=</code><code>onload=</code><code>&lt;iframe</code>
+        </div>
+        <div class="label">example request line</div>
+        <div class="tax-example">GET /search?q=&lt;script&gt;alert('hack')&lt;/script&gt; HTTP/1.1</div>
+        <div class="tax-mitre">Ref: <a href="https://attack.mitre.org/techniques/T1189/" target="_blank">MITRE ATT&amp;CK T1189</a> — Drive-by Compromise</div>
+    </div>
+</div>
+
+<div class="section-head" id="architecture">
+    <div class="eyebrow">implementation notes</div>
+    <h2>Architecture</h2>
+    <p>How the two subsystems — defacement monitoring and WAF log analysis — are actually wired together, layer by layer.</p>
+</div>
+<div class="docs">
+    <nav class="docs-toc">
+        <a href="#d-scheduler">1. Scheduler</a>
+        <a href="#d-hash">2. Hashing &amp; baseline</a>
+        <a href="#d-async">3. Concurrency</a>
+        <a href="#d-logs">4. Log parsing</a>
+        <a href="#d-alerts">5. Alerting</a>
+        <a href="#d-layers">6. Layered design</a>
+    </nav>
+    <div>
+        <div class="doc-block" id="d-scheduler">
+            <h3><span class="step-no">1</span> Scheduled polling</h3>
+            <p>A single <code class="mono">@Scheduled(fixedRate = 60000)</code> method wakes every 60 seconds, loads every row from the <code class="mono">websites</code> table, and dispatches one check per site. The rate is fixed rather than cron-based since the workload is uniform and small.</p>
+            <div class="doc-code"><span class="c-key">@Scheduled</span>(fixedRate = 60000)
+                public void monitorAllWebsites() {
+                <span class="c-key">for</span> (Website site : websiteService.getAllWebsites())
+                checkWebsite(site);
+                }</div>
+        </div>
+        <div class="doc-block" id="d-hash">
+            <h3><span class="step-no">2</span> Hashing &amp; baseline comparison</h3>
+            <p>Each site's HTML body is fetched over plain HTTP(S) and reduced to an <b>SHA-256</b> digest. The first observation for a site becomes its baseline. Every subsequent observation is compared byte-for-byte against that stored hash — any difference, however small, is treated as drift.</p>
+            <div class="doc-note">This is intentionally strict: whitespace or timestamp changes in a page will also trigger a flag. For production use this would need a tolerance layer (e.g. hashing a normalized DOM subset) — noted here as a known limitation, not fixed by design choice.</div>
+        </div>
+        <div class="doc-block" id="d-async">
+            <h3><span class="step-no">3</span> Per-site concurrency</h3>
+            <p>Each site check runs inside an <code class="mono">@Async</code> method on Spring's task executor, so a slow or unreachable site cannot block the scan of the others in the same cycle. This is the "multithreading" requirement from the original spec, implemented via Spring's async proxying rather than manual thread management.</p>
+        </div>
+        <div class="doc-block" id="d-logs">
+            <h3><span class="step-no">4</span> Log line parsing</h3>
+            <p>Incoming lines are expected in Apache/NCSA combined-adjacent format. A single regex extracts the source IP and the request line; the request line is then screened against the SQLi and XSS pattern sets described in the taxonomy above.</p>
+            <div class="doc-code">^(\S+) \S+ \S+ \[(.+?)\] "(.+?)" (\d+) (\d+)</div>
+        </div>
+        <div class="doc-block" id="d-alerts">
+            <h3><span class="step-no">5</span> Alerting</h3>
+            <p>A hash mismatch inserts a row into <code class="mono">defacement_alerts</code> and, on the same code path, sends an SMTP notification via <code class="mono">JavaMailSender</code>. Attack detections are persisted to <code class="mono">attack_logs</code> immediately but do not currently trigger email — only defacement events do.</p>
+        </div>
+        <div class="doc-block" id="d-layers">
+            <h3><span class="step-no">6</span> Layered design</h3>
+            <p>Both subsystems follow the same <b>Controller → Service → Repository</b> separation: controllers only translate HTTP in/out, services hold the actual detection and comparison logic, and repositories are thin Spring Data JPA interfaces with no custom query logic yet.</p>
+        </div>
+    </div>
+</div>
+
+<footer>
+    <div class="stack-tags">
+        <span class="stack-tag">Spring Boot 4.1.0</span>
+        <span class="stack-tag">Java 21</span>
+        <span class="stack-tag">MySQL</span>
+        <span class="stack-tag">Thymeleaf</span>
+    </div>
+    <div class="credit">Cyber Defacement Monitoring &amp; WAF Log Analyzer — Ashish Gupta · PIET24CS030 · press <span class="kbd">?</span> for shortcuts</div>
+</footer>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const initialWebsites = /*[[${websites}]]*/ [];
+    const initialAttacks  = /*[[${attacks}]]*/ [];
+    const initialAlerts   = /*[[${alerts}]]*/ [];
+
+    const root = document.documentElement;
+    const themeToggle = document.getElementById('themeToggle');
+    const savedTheme = localStorage.getItem('dm-theme') || 'dark';
+    root.setAttribute('data-theme', savedTheme);
+    themeToggle.textContent = savedTheme === 'dark' ? 'light mode' : 'dark mode';
+    function toggleTheme() {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        localStorage.setItem('dm-theme', next);
+        themeToggle.textContent = next === 'dark' ? 'light mode' : 'dark mode';
+    }
+    themeToggle.addEventListener('click', toggleTheme);
+
+    function esc(s) { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }
+    function fmtTime(raw) { const d = new Date(raw); return isNaN(d) ? raw : d.toLocaleString(); }
+    function shortHash(h) { if (!h) return '—'; return h.length > 16 ? h.slice(0, 10) + '…' + h.slice(-6) : h; }
+    function copyText(text) { navigator.clipboard?.writeText(text).catch(()=>{}); }
+
+    function animateCount(el, to) {
+        const from = parseInt(el.textContent) || 0;
+        if (from === to) return;
+        const dur = 400, start = performance.now();
+        function step(now) {
+            const p = Math.min(1, (now - start) / dur);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = Math.round(from + (to - from) * eased);
+            if (p < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+    }
+
+    const history = { websites: [], alerts: [], attacks: [], critical: [] };
+    function pushHistory(key, val) { const h = history[key]; h.push(val); if (h.length > 20) h.shift(); }
+    function drawSpark(svgId, key, color) {
+        const svg = document.getElementById(svgId);
+        const h = history[key];
+        if (h.length < 2) { svg.innerHTML = ''; return; }
+        const w = 60, ht = 24, max = Math.max(...h, 1), min = Math.min(...h);
+        const range = Math.max(max - min, 1);
+        const pts = h.map((v, i) => {
+            const x = (i / (h.length - 1)) * w;
+            const y = ht - ((v - min) / range) * (ht - 4) - 2;
+            return x.toFixed(1) + ',' + y.toFixed(1);
+        }).join(' ');
+        svg.innerHTML = '<polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+    function updateSparklines() {
+        pushHistory('websites', currentSites.length);
+        pushHistory('alerts', currentAlerts.length);
+        pushHistory('attacks', currentAttacks.length);
+        pushHistory('critical', currentAttacks.filter(a => a.severity === 'Critical').length);
+        const cs = getComputedStyle(root);
+        drawSpark('sparkWebsites', 'websites', cs.getPropertyValue('--link'));
+        drawSpark('sparkAlerts', 'alerts', cs.getPropertyValue('--critical'));
+        drawSpark('sparkAttacks', 'attacks', cs.getPropertyValue('--high'));
+        drawSpark('sparkCritical', 'critical', cs.getPropertyValue('--critical'));
+    }
+
+    let currentAttacks = initialAttacks.slice();
+    let currentSites = initialWebsites.slice();
+    let currentAlerts = initialAlerts.slice();
+    let sevFilter = 'all';
+    let sortDesc = true;
+    let openFeedIds = new Set();
+    let openSiteIds = new Set();
+
+    function applyFeedFilters() {
+        const term = document.getElementById('searchLogs').value.toLowerCase();
+        let list = currentAttacks.filter(a => sevFilter === 'all' || a.severity === sevFilter);
+        list = list.filter(a => (a.sourceIp + ' ' + a.attackType).toLowerCase().includes(term));
+        list.sort((a, b) => sortDesc ? new Date(b.detectedAt) - new Date(a.detectedAt) : new Date(a.detectedAt) - new Date(b.detectedAt));
+        renderFeed(list);
+    }
+
+    function renderFeed(list) {
+        const feed = document.getElementById('feed');
+        document.getElementById('feedCount').textContent = '(' + list.length + ')';
+        if (!list.length) { feed.innerHTML = '<div class="empty-row">no attacks match this view</div>'; return; }
+        feed.innerHTML = list.map(a => {
+            const id = a.id ?? (a.sourceIp + a.detectedAt);
+            const open = openFeedIds.has(id);
+            return '<div class="feed-item ' + (open ? 'open' : '') + '" data-id="' + esc(id) + '">' +
+                '<div class="feed-row">' +
+                (a.severity === 'Critical' ? '<span class="sev-tag crit">critical</span>' : '<span class="sev-tag high">high</span>') +
+                '<span class="feed-ip" data-ip="' + esc(a.sourceIp) + '" title="click to copy">' + esc(a.sourceIp) + '</span>' +
+                '<span class="feed-type">' + esc(a.attackType) + '</span>' +
+                '<span class="feed-time">' + fmtTime(a.detectedAt) + '</span>' +
+                '<span class="caret">▸</span></div>' +
+                '<div class="feed-detail">' +
+                '<div class="row"><span class="k">request line</span><span>' + esc(a.requestLine || '—') + '</span></div>' +
+                '<div class="row"><span class="k">detected</span><span>' + fmtTime(a.detectedAt) + '</span></div>' +
+                '<div class="raw">' + esc(a.rawLog || 'raw log not captured') + '</div>' +
+                '<button class="copy-btn" data-raw="' + esc(a.rawLog || '') + '">copy raw log</button>' +
+                '</div></div>';
+        }).join('');
+
+        feed.querySelectorAll('.feed-row').forEach(row => {
+            row.addEventListener('click', () => {
+                const item = row.parentElement;
+                const id = item.getAttribute('data-id');
+                if (openFeedIds.has(id)) { openFeedIds.delete(id); item.classList.remove('open'); }
+                else { openFeedIds.add(id); item.classList.add('open'); }
+            });
+        });
+        feed.querySelectorAll('.feed-ip').forEach(span => {
+            span.addEventListener('click', e => {
+                e.stopPropagation();
+                copyText(span.dataset.ip);
+                span.classList.add('copied');
+                setTimeout(() => span.classList.remove('copied'), 1200);
+            });
+        });
+        feed.querySelectorAll('.copy-btn').forEach(btn => {
+            btn.addEventListener('click', e => {
+                e.stopPropagation();
+                copyText(btn.dataset.raw);
+                const old = btn.textContent;
+                btn.textContent = 'copied ✓';
+                setTimeout(() => btn.textContent = old, 1200);
+            });
+        });
+    }
+
+    document.getElementById('sevTabs').addEventListener('click', e => {
+        if (!e.target.matches('.tab-btn')) return;
+        document.querySelectorAll('#sevTabs .tab-btn').forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+        sevFilter = e.target.dataset.sev;
+        applyFeedFilters();
+    });
+    document.getElementById('sortBtn').addEventListener('click', function () {
+        sortDesc = !sortDesc;
+        this.textContent = sortDesc ? 'newest ↓' : 'oldest ↑';
+        applyFeedFilters();
+    });
+    document.getElementById('searchLogs').addEventListener('input', applyFeedFilters);
+
+    function renderSites(sites) {
+        const list = document.getElementById('sitesList');
+        document.getElementById('sitesCount').textContent = '(' + sites.length + ')';
+        const activeCount = sites.filter(s => s.active).length;
+        document.getElementById('statWebsitesSub').textContent = activeCount + ' active';
+        if (!sites.length) { list.innerHTML = '<div class="empty-row">no sites yet — add one via POST /api/websites</div>'; return; }
+        list.innerHTML = sites.map(s => {
+            const id = s.id ?? s.url;
+            const open = openSiteIds.has(id);
+            return '<div class="site-item ' + (open ? 'open' : '') + '" data-id="' + esc(id) + '">' +
+                '<div class="site-row"><span class="dot ' + (s.active ? 'on' : 'off') + '"></span>' +
+                '<div><div class="site-name">' + esc(s.name) + '</div>' +
+                '<a class="site-url" href="' + esc(s.url) + '" target="_blank" onclick="event.stopPropagation()">' + esc(s.url) + '</a></div>' +
+                '<span class="site-status">' + (s.active ? 'online' : 'paused') + '</span></div>' +
+                '<div class="site-detail"><div>baseline hash: <span class="hash">' + esc(shortHash(s.baselineHash)) + '</span></div>' +
+                '<div>added: ' + fmtTime(s.createdAt) + '</div></div></div>';
+        }).join('');
+
+        list.querySelectorAll('.site-row').forEach(row => {
+            row.addEventListener('click', () => {
+                const item = row.parentElement;
+                const id = item.getAttribute('data-id');
+                if (openSiteIds.has(id)) { openSiteIds.delete(id); item.classList.remove('open'); }
+                else { openSiteIds.add(id); item.classList.add('open'); }
+            });
+        });
+    }
+
+    function renderAlerts(alerts) {
+        const list = document.getElementById('alertsList');
+        document.getElementById('alertsCount').textContent = '(' + alerts.length + ')';
+        if (!alerts.length) { list.innerHTML = '<div class="empty-row">no defacements raised yet</div>'; return; }
+        list.innerHTML = alerts.map(a =>
+            '<div class="alert-row"><div class="alert-top"><span class="alert-site">' + esc(a.websiteUrl) + '</span>' +
+            '<span class="alert-tag ' + (a.resolved ? 'resolved' : 'open') + '">' + (a.resolved ? 'resolved' : 'open') + '</span></div>' +
+            '<div class="alert-hashes">' + esc(shortHash(a.oldHash)) + ' → ' + esc(shortHash(a.newHash)) + '</div>' +
+            '<div class="alert-time">' + fmtTime(a.detectedAt) + '</div></div>').join('');
+    }
+
+    function renderLeaderboard(attacks) {
+        const counts = {};
+        attacks.forEach(a => { counts[a.sourceIp] = (counts[a.sourceIp] || 0) + 1; });
+        const ranked = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        const box = document.getElementById('leaderboard');
+        if (!ranked.length) { box.innerHTML = '<div class="empty-row">no data yet</div>'; return; }
+        const max = ranked[0][1];
+        box.innerHTML = ranked.map(([ip, count]) =>
+            '<div class="lb-row"><span>' + esc(ip) + '</span>' +
+            '<div class="lb-track"><div class="lb-fill" style="width:' + (count / max * 100) + '%"></div></div>' +
+            '<span class="lb-count">' + count + '</span></div>').join('');
+    }
+
+    function updateSeverity(attacks) {
+        const crit = attacks.filter(a => a.severity === 'Critical').length;
+        const high = attacks.filter(a => a.severity === 'High').length;
+        const total = Math.max(crit + high, 1);
+        document.getElementById('critCount').textContent = crit;
+        document.getElementById('highCount').textContent = high;
+        document.getElementById('critBar').style.width = (crit / total * 100) + '%';
+        document.getElementById('highBar').style.width = (high / total * 100) + '%';
+        animateCount(document.getElementById('statCritical'), crit);
+    }
+
+    function flash(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    }
+
+    function showToast(attack) {
+        const stack = document.getElementById('toastStack');
+        const el = document.createElement('div');
+        el.className = 'toast ' + (attack.severity === 'Critical' ? '' : 'high');
+        el.innerHTML = esc(attack.severity) + ' attack from <span class="t-ip">' + esc(attack.sourceIp) + '</span> — ' + esc(attack.attackType);
+        stack.appendChild(el);
+        setTimeout(() => el.remove(), 4500);
+    }
+
+    function paintAll() {
+        applyFeedFilters();
+        renderSites(currentSites);
+        renderLeaderboard(currentAttacks);
+        updateSeverity(currentAttacks);
+        updateSparklines();
+    }
+
+    renderAlerts(initialAlerts);
+    paintAll();
+
+    const startedAt = Date.now();
+    setInterval(() => {
+        const secs = Math.floor((Date.now() - startedAt) / 1000);
+        document.getElementById('uptime').textContent = Math.floor(secs / 60) + 'm ' + (secs % 60) + 's';
+    }, 1000);
+    document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString();
+
+    async function refresh(manual) {
+        const btn = document.getElementById('refreshBtn');
+        if (manual) btn.classList.add('spinning');
+        try {
+            const [sites, attacks] = await Promise.all([
+                fetch('/api/websites').then(r => r.json()),
+                fetch('/api/logs/attacks').then(r => r.json())
+            ]);
+            const prevWebsiteCount = currentSites.length;
+            const prevAttackCount = currentAttacks.length;
+            currentSites = sites;
+            animateCount(document.getElementById('statWebsites'), sites.length);
+            if (sites.length !== prevWebsiteCount) flash('statWebsites');
+            if (attacks.length > prevAttackCount) {
+                const newest = [...attacks].sort((a, b) => new Date(b.detectedAt) - new Date(a.detectedAt))[0];
+                if (newest) showToast(newest);
+                flash('statAttacks');
+            }
+            animateCount(document.getElementById('statAttacks'), attacks.length);
+            currentAttacks = attacks;
+            paintAll();
+            document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString();
+        } catch (e) { console.warn('refresh failed', e); }
+        finally { if (manual) setTimeout(() => btn.classList.remove('spinning'), 400); }
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', () => refresh(true));
+    setInterval(() => refresh(false), 15000);
+
+    const cmdkOverlay = document.getElementById('cmdkOverlay');
+    const cmdkInput = document.getElementById('cmdkInput');
+    const cmdkList = document.getElementById('cmdkList');
+    let cmdkActive = 0;
+
+    function buildCommands() {
+        const cmds = [];
+        currentSites.forEach(s => cmds.push({ label: s.name, hint: 'site', action: () => window.open(s.url, '_blank') }));
+        [...new Set(currentAttacks.map(a => a.sourceIp))].forEach(ip =>
+            cmds.push({ label: ip, hint: 'source ip', action: () => { document.getElementById('searchLogs').value = ip; applyFeedFilters(); } }));
+        cmds.push({ label: 'toggle theme', hint: 'action', action: toggleTheme });
+        cmds.push({ label: 'refresh data', hint: 'action', action: () => refresh(true) });
+        cmds.push({ label: 'jump to attack taxonomy', hint: 'nav', action: () => document.getElementById('taxonomy').scrollIntoView({behavior:'smooth'}) });
+        cmds.push({ label: 'jump to architecture', hint: 'nav', action: () => document.getElementById('architecture').scrollIntoView({behavior:'smooth'}) });
+        return cmds;
+    }
+
+    function openCmdk() { cmdkOverlay.classList.add('open'); cmdkInput.value = ''; cmdkInput.focus(); renderCmdk(''); }
+    function closeCmdk() { cmdkOverlay.classList.remove('open'); }
+
+    function renderCmdk(term) {
+        const cmds = buildCommands().filter(c => c.label.toLowerCase().includes(term.toLowerCase()));
+        cmdkActive = 0;
+        cmdkList.innerHTML = cmds.length
+            ? cmds.map((c, i) => '<div class="cmdk-item ' + (i === 0 ? 'active' : '') + '" data-i="' + i + '">' + esc(c.label) + '<span class="hint">' + c.hint + '</span></div>').join('')
+            : '<div class="empty-row">no matches</div>';
+        cmdkList._cmds = cmds;
+        cmdkList.querySelectorAll('.cmdk-item').forEach(el => {
+            el.addEventListener('click', () => { cmds[+el.dataset.i].action(); closeCmdk(); });
+        });
+    }
+    cmdkInput.addEventListener('input', () => renderCmdk(cmdkInput.value));
+    document.getElementById('cmdkBtn').addEventListener('click', openCmdk);
+    cmdkOverlay.addEventListener('click', e => { if (e.target === cmdkOverlay) closeCmdk(); });
+
+    const helpOverlay = document.getElementById('helpOverlay');
+    function toggleHelp() { helpOverlay.classList.toggle('open'); }
+    helpOverlay.addEventListener('click', e => { if (e.target === helpOverlay) toggleHelp(); });
+
+    document.addEventListener('keydown', e => {
+        const inInput = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdk(); return; }
+        if (e.key === 'Escape') { closeCmdk(); helpOverlay.classList.remove('open'); return; }
+        if (cmdkOverlay.classList.contains('open')) {
+            const items = [...cmdkList.querySelectorAll('.cmdk-item')];
+            if (e.key === 'ArrowDown') { e.preventDefault(); cmdkActive = Math.min(cmdkActive + 1, items.length - 1); }
+            if (e.key === 'ArrowUp') { e.preventDefault(); cmdkActive = Math.max(cmdkActive - 1, 0); }
+            if (e.key === 'Enter' && items[cmdkActive]) { cmdkList._cmds[cmdkActive].action(); closeCmdk(); }
+            items.forEach((el, i) => el.classList.toggle('active', i === cmdkActive));
+            return;
+        }
+        if (inInput) return;
+        if (e.key === '/') { e.preventDefault(); document.getElementById('searchLogs').focus(); }
+        if (e.key.toLowerCase() === 't') toggleTheme();
+        if (e.key.toLowerCase() === 'r') refresh(true);
+        if (e.key === '?') toggleHelp();
+    });
+
+    const tocLinks = document.querySelectorAll('.docs-toc a');
+    const docBlocks = document.querySelectorAll('.doc-block');
+    const spy = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                tocLinks.forEach(l => l.classList.remove('active'));
+                const link = document.querySelector('.docs-toc a[href="#' + entry.target.id + '"]');
+                if (link) link.classList.add('active');
+            }
+        });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    docBlocks.forEach(b => spy.observe(b));
+    /*]]>*/
+</script>
+
+</body>
+</html>
