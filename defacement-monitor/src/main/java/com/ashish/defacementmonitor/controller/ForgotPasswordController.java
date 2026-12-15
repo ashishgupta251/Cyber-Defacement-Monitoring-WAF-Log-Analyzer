@@ -59,22 +59,22 @@ public class ForgotPasswordController {
         String cleanEmail = email != null ? email.trim() : "";
         var userOpt = userRepository.findByEmailIgnoreCase(cleanEmail);
 
-        // Security best practice: same message to prevent email enumeration
+
         model.addAttribute("message", "If that email is registered, a password reset link has been sent.");
 
         if (userOpt.isPresent()) {
             User user = userOpt.get();
-            // Secure single-use UUID reset token
+
             String token = UUID.randomUUID().toString();
             user.setResetToken(token);
-            // 10 minutes expiry
+
             user.setResetTokenExpiry(LocalDateTime.now().plusMinutes(10));
             userRepository.save(user);
 
             String baseUrl = resolveBaseUrl(request);
             String resetLink = baseUrl + "/reset-password?token=" + token;
 
-            // Send branded HTML email with direct 1-click Reset Link
+
             emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), resetLink);
         }
 

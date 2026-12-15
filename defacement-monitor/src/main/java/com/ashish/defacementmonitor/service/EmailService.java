@@ -66,7 +66,7 @@ public class EmailService {
                     <h1 style="margin:0 0 12px; font-size:22px; font-weight:700; color:#ffffff; line-height:1.3;">Verify your registration</h1>
                     <p style="margin:0 0 18px; font-size:14px; color:#94a3b8; line-height:1.6;">Hello <strong style="color:#ffffff;">%s</strong>,</p>
                     <p style="margin:0 0 22px; font-size:14px; color:#94a3b8; line-height:1.6;">Thank you for registering with <strong>DefenseGrid</strong>. To complete your account activation and access your threat monitoring console, enter the following one-time verification code:</p>
-                    
+
                     <div style="background-color:#05070c; border:1px solid #22d3ee; border-radius:10px; padding:22px; text-align:center; margin:24px 0;">
                       <div style="font-family:monospace; font-size:11px; color:#64748b; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:8px;">Your 6-Digit OTP</div>
                       <div style="font-family:'Courier New', Courier, monospace; font-size:36px; font-weight:800; letter-spacing:10px; color:#22d3ee; padding:4px 0;">%s</div>
@@ -119,7 +119,7 @@ public class EmailService {
                     <h1 style="margin:0 0 12px; font-size:22px; font-weight:700; color:#ffffff; line-height:1.3;">Reset your password</h1>
                     <p style="margin:0 0 18px; font-size:14px; color:#94a3b8; line-height:1.6;">Hello <strong style="color:#ffffff;">%s</strong>,</p>
                     <p style="margin:0 0 24px; font-size:14px; color:#94a3b8; line-height:1.6;">We received a request to reset the password for your DefenseGrid console account. Click the button below to set a new password:</p>
-                    
+
                     <div style="text-align:center; margin:28px 0;">
                       <a href="%s" style="display:inline-block; background-color:#22d3ee; color:#03141a; font-size:14px; font-weight:700; text-decoration:none; padding:13px 32px; border-radius:8px; letter-spacing:0.3px; box-shadow:0 4px 14px rgba(34,211,238,0.3);">Reset My Password &rarr;</a>
                     </div>

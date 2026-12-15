@@ -16,7 +16,7 @@ public class ScreenshotController {
     @Autowired
     private ScreenshotService screenshotService;
 
-    // Baseline set karo pehli baar
+
     @PostMapping("/{websiteId}/baseline")
     public String setBaseline(@PathVariable Long websiteId, @RequestParam String url) throws Exception {
         byte[] screenshot = screenshotService.captureScreenshot(url);
@@ -24,7 +24,7 @@ public class ScreenshotController {
         return "Baseline screenshot saved for website " + websiteId;
     }
 
-    // Current vs baseline compare karo
+
     @GetMapping("/{websiteId}/compare")
     public Map<String, Object> compare(@PathVariable Long websiteId, @RequestParam String url) throws Exception {
         byte[] baseline = screenshotService.getBaseline(websiteId);
@@ -40,12 +40,12 @@ public class ScreenshotController {
 
         result.put("websiteId", websiteId);
         result.put("differencePercent", Math.round(diffPercent * 100.0) / 100.0);
-        result.put("visuallyChanged", diffPercent > 5.0); // 5% threshold
+        result.put("visuallyChanged", diffPercent > 5.0);
 
         return result;
     }
 
-    // Current screenshot directly image ke roop mein dekhne ke liye
+
     @GetMapping(value = "/{websiteId}/current", produces = MediaType.IMAGE_PNG_VALUE)
     public ResponseEntity<byte[]> getCurrentScreenshot(@RequestParam String url) {
         byte[] screenshot = screenshotService.captureScreenshot(url);

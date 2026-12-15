@@ -29,14 +29,14 @@ public class LogAnalyzerController {
     @Autowired
     private WebsiteService websiteService;
 
-    // Ek single log line bhejo test karne ke liye
+
     @PostMapping("/analyze")
     public String analyzeLog(@RequestBody String logLine) {
         logAnalyzerService.analyzeLine(logLine);
         return "Log analyzed";
     }
 
-    // Saare detected attacks dekhne ke liye
+
     @GetMapping("/attacks")
     public List<AttackLog> getAllAttacks(Authentication auth) {
         if (auth != null) {

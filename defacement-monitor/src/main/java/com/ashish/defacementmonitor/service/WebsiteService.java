@@ -14,12 +14,12 @@ public class WebsiteService {
     @Autowired
     private WebsiteRepository websiteRepository;
 
-    // Scheduler ke liye — SAARI websites (sab users ki), monitoring global rehta hai
+
     public List<Website> getAllWebsites() {
         return websiteRepository.findAll();
     }
 
-    // Dashboard/API ke liye — sirf ek specific user ki websites
+
     public List<Website> getWebsitesForUser(User owner) {
         return websiteRepository.findByOwner(owner);
     }

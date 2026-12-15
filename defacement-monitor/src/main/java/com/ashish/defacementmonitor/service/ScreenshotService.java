@@ -30,7 +30,7 @@ public class ScreenshotService {
         ChromeDriver driver = new ChromeDriver(options);
         try {
             driver.get(url);
-            Thread.sleep(1500); // page load ka wait
+            Thread.sleep(1500);
             return ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES);
         } catch (Exception e) {
             throw new RuntimeException("Screenshot failed: " + e.getMessage());
@@ -52,13 +52,13 @@ public class ScreenshotService {
         return java.nio.file.Files.readAllBytes(file.toPath());
     }
 
-    // Simple pixel-difference percentage between two images
+
     public double compareImages(byte[] img1Bytes, byte[] img2Bytes) throws IOException {
         BufferedImage img1 = ImageIO.read(new ByteArrayInputStream(img1Bytes));
         BufferedImage img2 = ImageIO.read(new ByteArrayInputStream(img2Bytes));
 
         if (img1.getWidth() != img2.getWidth() || img1.getHeight() != img2.getHeight()) {
-            return 100.0; // Different dimensions = treat as fully different
+            return 100.0;
         }
 
         int width = img1.getWidth();

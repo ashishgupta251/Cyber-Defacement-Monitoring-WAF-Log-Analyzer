@@ -23,7 +23,7 @@ public class SignupController {
     private final EmailService emailService;
     private final SecureRandom secureRandom = new SecureRandom();
 
-    // Min 8 chars, 1 uppercase, 1 lowercase, 1 digit, 1 special character
+
     private static final Pattern PASSWORD_POLICY = Pattern.compile(
             "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>/?]).{8,}$"
     );
@@ -72,17 +72,17 @@ public class SignupController {
             return "landing";
         }
 
-        // Generate 6-digit OTP code
+
         String otp = String.format("%06d", secureRandom.nextInt(1_000_000));
 
-        // Store registration info in session pending OTP verification
+
         session.setAttribute("PENDING_USERNAME", cleanUsername);
         session.setAttribute("PENDING_EMAIL", cleanEmail);
         session.setAttribute("PENDING_PASSWORD_HASH", passwordEncoder.encode(password));
         session.setAttribute("PENDING_OTP", otp);
         session.setAttribute("PENDING_OTP_EXPIRY", LocalDateTime.now().plusMinutes(5));
 
-        // Send customized branded HTML email with OTP
+
         emailService.sendSignupOtpEmail(cleanEmail, cleanUsername, otp);
 
         model.addAttribute("openPanel", "otp");
@@ -132,14 +132,14 @@ public class SignupController {
             return "landing";
         }
 
-        // Final check before creation
+
         if (userRepository.findByUsername(pendingUsername).isPresent() || userRepository.findByEmailIgnoreCase(pendingEmail).isPresent()) {
             model.addAttribute("error", "An account with these details was already activated.");
             model.addAttribute("openPanel", "login");
             return "landing";
         }
 
-        // Create and save verified user
+
         User user = new User();
         user.setUsername(pendingUsername);
         user.setEmail(pendingEmail);
@@ -147,7 +147,7 @@ public class SignupController {
         user.setRole("USER");
         userRepository.save(user);
 
-        // Clear session
+
         session.removeAttribute("PENDING_USERNAME");
         session.removeAttribute("PENDING_EMAIL");
         session.removeAttribute("PENDING_PASSWORD_HASH");

@@ -28,7 +28,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private final Map<String, WindowCounter> buckets = new ConcurrentHashMap<>();
-    private static final long WINDOW_MS = 60_000L; // 1 minute
+    private static final long WINDOW_MS = 60_000L;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -73,10 +73,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private int resolveLimit(String path, String method) {
         if ("POST".equalsIgnoreCase(method) && (path.equals("/login") || path.equals("/signup") || path.equals("/forgot-password") || path.equals("/verify-otp"))) {
-            return 15; // strict auth limit: 15 req/min
+            return 15;
         }
         if (path.startsWith("/api/")) {
-            return 60; // API limit: 60 req/min
+            return 60;
         }
         return 0;
     }

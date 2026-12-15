@@ -24,7 +24,7 @@ public class User {
     private String password;
 
     @Column(nullable = false)
-    private String role; // "ADMIN" or "ANALYST"
+    private String role;
 
     @Column(name = "reset_token")
     @com.fasterxml.jackson.annotation.JsonIgnore

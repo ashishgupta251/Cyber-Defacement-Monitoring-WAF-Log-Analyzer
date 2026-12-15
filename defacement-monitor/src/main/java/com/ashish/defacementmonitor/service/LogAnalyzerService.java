@@ -19,7 +19,7 @@ public class LogAnalyzerService {
             "^(\\S+) \\S+ \\S+ \\[(.+?)\\] \"(.+?)\" (\\d+) (\\d+)"
     );
 
-    // Suspicious patterns
+
     private static final Pattern SQLI_PATTERN = Pattern.compile(
             "(?i)(union\\s+select|or\\s+1=1|drop\\s+table|--\\s|;\\s*shutdown|'\\s*or\\s*'1'\\s*=\\s*'1)"
     );

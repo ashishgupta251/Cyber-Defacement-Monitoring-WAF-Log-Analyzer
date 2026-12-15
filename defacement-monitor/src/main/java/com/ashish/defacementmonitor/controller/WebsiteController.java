@@ -62,7 +62,7 @@ public class WebsiteController {
             rawUrl = "https://" + rawUrl;
         }
 
-        // Check if user is already monitoring this specific URL
+
         List<Website> userWebsites = websiteService.getWebsitesForUser(user);
         final String finalUrl = rawUrl;
         boolean duplicate = userWebsites.stream().anyMatch(w -> w.getUrl().equalsIgnoreCase(finalUrl));
@@ -75,7 +75,7 @@ public class WebsiteController {
         website.setOwner(user);
         website.setActive(true);
 
-        // Pre-compute baseline hash immediately if website is accessible
+
         try {
             String content = hashCheckerService.fetchWebsiteContent(rawUrl);
             if (content != null && !content.isEmpty()) {

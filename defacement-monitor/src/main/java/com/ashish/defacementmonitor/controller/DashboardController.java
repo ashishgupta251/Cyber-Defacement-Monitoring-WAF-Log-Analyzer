@@ -42,8 +42,8 @@ public class DashboardController {
 
         var alerts = websiteIds.isEmpty() ? List.<com.ashish.defacementmonitor.entity.DefacementAlert>of()
                 : alertRepository.findByWebsiteIdIn(websiteIds);
-        
-        // Non-admin users without websites start with a clean slate (no dummy logs)
+
+
         var attacks = (websiteIds.isEmpty() && !"admin".equalsIgnoreCase(currentUser.getUsername()))
                 ? List.<com.ashish.defacementmonitor.entity.AttackLog>of()
                 : attackLogRepository.findAll();

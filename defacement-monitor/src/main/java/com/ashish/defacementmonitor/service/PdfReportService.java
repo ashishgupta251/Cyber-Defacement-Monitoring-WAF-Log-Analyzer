@@ -34,7 +34,7 @@ public class PdfReportService {
 
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm");
 
-        // Title
+
         document.add(new Paragraph("Cyber Defacement Monitoring & WAF Log Analyzer")
                 .setBold().setFontSize(18));
         document.add(new Paragraph("Security Report — Generated on " +
@@ -42,7 +42,7 @@ public class PdfReportService {
                 .setFontSize(10).setFontColor(ColorConstants.GRAY));
         document.add(new Paragraph("\n"));
 
-        // Websites section
+
         document.add(new Paragraph("Monitored Websites").setBold().setFontSize(14));
         Table websiteTable = new Table(UnitValue.createPercentArray(new float[]{3, 4, 2}));
         websiteTable.setWidth(UnitValue.createPercentValue(100));
@@ -58,7 +58,7 @@ public class PdfReportService {
         document.add(websiteTable);
         document.add(new Paragraph("\n"));
 
-        // Defacement Alerts section
+
         document.add(new Paragraph("Defacement Alerts").setBold().setFontSize(14));
         Table alertTable = new Table(UnitValue.createPercentArray(new float[]{4, 2, 3}));
         alertTable.setWidth(UnitValue.createPercentValue(100));
@@ -74,7 +74,7 @@ public class PdfReportService {
         document.add(alertTable);
         document.add(new Paragraph("\n"));
 
-        // Attack Logs section
+
         document.add(new Paragraph("WAF Attack Logs").setBold().setFontSize(14));
         Table attackTable = new Table(UnitValue.createPercentArray(new float[]{3, 3, 2, 3}));
         attackTable.setWidth(UnitValue.createPercentValue(100));

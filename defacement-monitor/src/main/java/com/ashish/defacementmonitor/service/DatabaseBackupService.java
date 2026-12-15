@@ -29,7 +29,7 @@ public class DatabaseBackupService {
     private static final Path BACKUP_DIR = Paths.get("backups");
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
 
-    @Scheduled(cron = "0 0 2 * * *") // Daily at 2:00 AM
+    @Scheduled(cron = "0 0 2 * * *")
     public void scheduledBackup() {
         runBackup();
     }
@@ -55,7 +55,7 @@ public class DatabaseBackupService {
                 }
             }
 
-            // Fallback metadata marker if mysqldump is unavailable in PATH
+
             Files.writeString(target, "-- Backup timestamp: " + LocalDateTime.now() + "\n-- mysqldump not found in PATH\n");
             pruneOldBackups(7);
             return filename;
