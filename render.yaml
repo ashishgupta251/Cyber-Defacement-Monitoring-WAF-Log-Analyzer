@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: defensegrid
+    runtime: docker
+    rootDir: defacement-monitor
+    dockerfilePath: ./Dockerfile
+    plan: free
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: SPRING_MAIL_USERNAME
+        sync: false
+      - key: SPRING_MAIL_PASSWORD
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: ABUSEIPDB_API_KEY
+        sync: false

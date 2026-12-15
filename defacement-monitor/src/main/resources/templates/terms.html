@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Terms of Service · DefenseGrid</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        body { background:#05070c; color:#e2e8f0; font-family:'Inter',sans-serif; line-height:1.7; padding:40px 20px; }
+        .wrap { max-width:760px; margin:0 auto; background:#0d121c; border:1px solid #1c2638; border-radius:12px; padding:32px; }
+        h1 { font-family:'Plus Jakarta Sans',sans-serif; color:#fff; margin-bottom:8px; }
+        h2 { color:#22d3ee; font-size:1.05rem; margin:24px 0 8px; }
+        p, li { color:#94a3b8; font-size:0.92rem; }
+        ul { padding-left:20px; }
+        a { color:#22d3ee; text-decoration:none; }
+        .back { display:inline-block; margin-top:24px; font-size:0.85rem; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <h1>Terms of Service</h1>
+    <p>Effective Date: December 2026 · DefenseGrid Security</p>
+    <h2>1. Authorized Monitoring Only</h2>
+    <p>You may only add websites and endpoints that you own or have explicit authorization to monitor for integrity and WAF log analysis.</p>
+    <h2>2. Service Availability</h2>
+    <p>DefenseGrid performs automated periodic checks (every 60 seconds) and WAF pattern matching on a best-effort basis.</p>
+    <h2>3. Account Responsibility</h2>
+    <p>You are responsible for maintaining the confidentiality of your login credentials and responding to security alerts sent to your registered email.</p>
+    <a class="back" th:href="@{/}">← Back to DefenseGrid</a>
+</div>
+</body>
+</html>

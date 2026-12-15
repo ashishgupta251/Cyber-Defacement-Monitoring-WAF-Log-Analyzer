@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DefenseGrid · Brand Identity & Vector Logos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #05070c;
+            --surface: #0a0e17;
+            --panel: #0d121c;
+            --border: #1c2638;
+            --border-hover: #26354d;
+            --cyan: #22d3ee;
+            --emerald: #34d399;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --dim: #64748b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', system-ui, sans-serif;
+            padding: 40px 24px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .eyebrow {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--cyan);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        h1 {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 12px;
+        }
+
+        .sub {
+            color: var(--muted);
+            font-size: 1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            margin-bottom: 48px;
+        }
+
+        .logo-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.2s ease;
+        }
+        .logo-card:hover {
+            border-color: var(--cyan);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+        }
+
+        .badge-option {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: var(--cyan);
+            background: rgba(34, 211, 238, 0.1);
+            border: 1px solid rgba(34, 211, 238, 0.25);
+            padding: 3px 8px;
+            border-radius: 4px;
+            align-self: flex-start;
+            margin-bottom: 16px;
+        }
+
+        .preview-box {
+            background: #020408;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px 16px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 20px;
+            min-height: 140px;
+        }
+
+        .preview-box img {
+            width: 100%;
+            max-width: 280px;
+            height: auto;
+        }
+
+        .logo-title {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .logo-desc {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 16px;
+            flex-grow: 1;
+        }
+
+        .traits {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 20px;
+        }
+
+        .trait {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            color: var(--dim);
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            padding: 2px 7px;
+            border-radius: 4px;
+        }
+
+        .btn-select {
+            background: rgba(34, 211, 238, 0.12);
+            border: 1px solid rgba(34, 211, 238, 0.35);
+            color: var(--cyan);
+            font-weight: 600;
+            font-size: 0.82rem;
+            padding: 9px;
+            border-radius: 6px;
+            text-align: center;
+            text-decoration: none;
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+        .btn-select:hover {
+            background: var(--cyan);
+            color: #03141a;
+        }
+
+        /* Mockup section */
+        .mockup-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 32px;
+        }
+
+        .mockup-title {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .mockup-sub {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 24px;
+        }
+
+        .mockup-navbar {
+            background: #0d121c;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .mockup-navbar img {
+            height: 32px;
+        }
+
+        .btn-live {
+            display: inline-block;
+            margin-top: 24px;
+            color: var(--cyan);
+            text-decoration: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .btn-live:hover { text-decoration: underline; }
+
+        @media (max-width: 900px) {
+            .cards-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="eyebrow">DefenseGrid Brand System</div>
+        <h1>Human-Crafted Vector Identity</h1>
+        <p class="sub">Zero AI sheen. Clean, mathematical, agency-grade vector logos designed specifically for a modern enterprise cybersecurity platform.</p>
+    </div>
+
+    <div class="cards-grid">
+        <!-- Option 1 -->
+        <div class="logo-card">
+            <span class="badge-option">OPTION 1 · MONOGRAM</span>
+            <div class="preview-box">
+                <img src="/images/logo-option-1.svg" alt="Option 1: Interlocking DG Shield">
+            </div>
+            <div class="logo-title">The Interlocking 'DG' Shield</div>
+            <div class="logo-desc">
+                An authoritative tech monogram where geometric 'D' (Defense) and 'G' (Grid) interlock to form an impenetrable shield boundary. Clean, memorable, and timeless.
+            </div>
+            <div class="traits">
+                <span class="trait">Monogram Geometry</span>
+                <span class="trait">Pure Flat Vector</span>
+                <span class="trait">High Recognition</span>
+            </div>
+            <button class="btn-select" onclick="setActiveLogo('logo-option-1.svg')">Choose Option 1 &rarr;</button>
+        </div>
+
+        <!-- Option 2 -->
+        <div class="logo-card">
+            <span class="badge-option">OPTION 2 · ISOMETRIC</span>
+            <div class="preview-box">
+                <img src="/images/logo-option-2.svg" alt="Option 2: HexaGrid Sentinel">
+            </div>
+            <div class="logo-title">The HexaGrid Sentinel</div>
+            <div class="logo-desc">
+                Sharp isometric diamond facets forming a crystalline security shield (Ethereum / HashiCorp style). Precision-crafted with dark negative-space grid gutters.
+            </div>
+            <div class="traits">
+                <span class="trait">Isometric Facets</span>
+                <span class="trait">Cryptographic Feel</span>
+                <span class="trait">Silicon Valley SaaS</span>
+            </div>
+            <button class="btn-select" onclick="setActiveLogo('logo-option-2.svg')">Choose Option 2 &rarr;</button>
+        </div>
+
+        <!-- Option 3 -->
+        <div class="logo-card">
+            <span class="badge-option">OPTION 3 · MINIMALIST BASTION</span>
+            <div class="preview-box">
+                <img src="/images/logo-option-3.svg" alt="Option 3: Defense Grid Bastion">
+            </div>
+            <div class="logo-title">The Defensive Matrix Shield</div>
+            <div class="logo-desc">
+                Stripe/Cloudflare-inspired minimalist security architecture: 3 horizontal defense grid tiers with a central vertical verification axis and emerald cryptographic core.
+            </div>
+            <div class="traits">
+                <span class="trait">Multi-Tier Defense</span>
+                <span class="trait">Architectural Grid</span>
+                <span class="trait">Minimalist Clean</span>
+            </div>
+            <button class="btn-select" onclick="setActiveLogo('logo-option-3.svg')">Choose Option 3 &rarr;</button>
+        </div>
+    </div>
+
+    <div class="mockup-section">
+        <div class="mockup-title">Live Navbar Comparison</div>
+        <div class="mockup-sub">See how each vector brand mark sits seamlessly inside the dark cybersecurity console:</div>
+
+        <div class="mockup-navbar">
+            <img src="/images/logo-option-1.svg" alt="Option 1">
+            <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:var(--emerald);">[● OPTION 1 IN CONSOLE]</span>
+        </div>
+
+        <div class="mockup-navbar">
+            <img src="/images/logo-option-2.svg" alt="Option 2">
+            <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:var(--cyan);">[● OPTION 2 IN CONSOLE]</span>
+        </div>
+
+        <div class="mockup-navbar">
+            <img src="/images/logo-option-3.svg" alt="Option 3">
+            <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:var(--emerald);">[● OPTION 3 IN CONSOLE]</span>
+        </div>
+
+        <a href="/dashboard" class="btn-live">&larr; Return to DefenseGrid Console</a>
+    </div>
+</div>
+
+<script>
+    function setActiveLogo(filename) {
+        alert('Selected ' + filename + '! Tell your agent in chat which option you prefer and it will instantly apply it across all pages.');
+    }
+</script>
+
+</body>
+</html>

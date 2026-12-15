@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>404 · Page Not Found · DefenseGrid</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            background: #05070c;
+            color: #f1f5f9;
+            font-family: 'Inter', system-ui, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+        }
+        .card {
+            max-width: 440px;
+            width: 100%;
+            background: #0d121c;
+            border: 1px solid #1c2638;
+            border-radius: 12px;
+            padding: 36px 28px;
+        }
+        .code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 3rem;
+            font-weight: 800;
+            color: #22d3ee;
+            margin-bottom: 8px;
+        }
+        h1 {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1.35rem;
+            margin-bottom: 10px;
+        }
+        p {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+        .btn {
+            display: inline-block;
+            background: #22d3ee;
+            color: #03141a;
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding: 10px 20px;
+            border-radius: 7px;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="code" th:text="${statusCode != null ? statusCode : '404'}">404</div>
+    <h1 th:text="${errorTitle != null ? errorTitle : 'Endpoint Not Found'}">Endpoint Not Found</h1>
+    <p th:text="${errorMessage != null ? errorMessage : 'The page or resource you requested does not exist or has been moved.'}">
+        The page or resource you requested does not exist or has been moved.
+    </p>
+    <a class="btn" th:href="@{/dashboard}">Return to Console</a>
+</div>
+</body>
+</html>

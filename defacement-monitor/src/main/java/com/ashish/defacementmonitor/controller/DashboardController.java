@@ -42,7 +42,11 @@ public class DashboardController {
 
         var alerts = websiteIds.isEmpty() ? List.<com.ashish.defacementmonitor.entity.DefacementAlert>of()
                 : alertRepository.findByWebsiteIdIn(websiteIds);
-        var attacks = attackLogRepository.findAll(); // WAF logs global rehte hain, kisi specific website se linked nahi
+        
+        // Non-admin users without websites start with a clean slate (no dummy logs)
+        var attacks = (websiteIds.isEmpty() && !"admin".equalsIgnoreCase(currentUser.getUsername()))
+                ? List.<com.ashish.defacementmonitor.entity.AttackLog>of()
+                : attackLogRepository.findAll();
 
         long openAlerts = alerts.stream().filter(a -> !a.isResolved()).count();
         long criticalAttacks = attacks.stream().filter(a -> "Critical".equals(a.getSeverity())).count();

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100" fill="none">
+    <defs>
+        <style>
+            .shield-outer { stroke: #22d3ee; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+            .shield-inner { stroke: #34d399; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+            .grid-line { stroke: #22d3ee; stroke-width: 1.5; opacity: 0.6; }
+            .node { fill: #22d3ee; }
+            .node-accent { fill: #34d399; }
+            .brand-text-main { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 38px; font-weight: 800; fill: #f1f5f9; letter-spacing: -0.5px; }
+            .brand-text-accent { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 38px; font-weight: 800; fill: #22d3ee; }
+            .brand-tag { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; fill: #64748b; letter-spacing: 2px; }
+        </style>
+    </defs>
+
+    <!-- Shield Emblem (Left) -->
+    <g transform="translate(15, 10)">
+        <!-- Shield Glow & Outer Boundary -->
+        <path class="shield-outer" d="M40 5 L70 17 V45 C70 65 40 76 40 76 C40 76 10 65 10 45 V17 Z" fill="#081420" />
+        
+        <!-- Inner Geometric Facet -->
+        <path class="shield-inner" d="M40 14 L62 23 V43 C62 58 40 67 40 67 C40 67 18 58 18 43 V23 Z" fill="#0b1e30" />
+
+        <!-- Grid Matrix Lines -->
+        <line class="grid-line" x1="40" y1="14" x2="40" y2="67" />
+        <line class="grid-line" x1="18" y1="36" x2="62" y2="36" />
+        <line class="grid-line" x1="24" y1="48" x2="56" y2="48" />
+
+        <!-- Circuit Corner Nodes -->
+        <circle class="node" cx="40" cy="14" r="3" />
+        <circle class="node" cx="40" cy="36" r="3.5" />
+        <circle class="node" cx="40" cy="48" r="3" />
+        <circle class="node-accent" cx="18" cy="36" r="2.5" />
+        <circle class="node-accent" cx="62" cy="36" r="2.5" />
+        <circle class="node-accent" cx="24" cy="48" r="2.5" />
+        <circle class="node-accent" cx="56" cy="48" r="2.5" />
+        
+        <!-- Core Security Pulse -->
+        <circle cx="40" cy="36" r="7" fill="none" stroke="#22d3ee" stroke-width="1.2" stroke-dasharray="2 2" />
+    </g>
+
+    <!-- Brand Typography (Right) -->
+    <text x="115" y="52" class="brand-text-main">Defense<tspan class="brand-text-accent">Grid</tspan></text>
+    <text x="117" y="73" class="brand-tag">WEB INTEGRITY &amp; WAF DEFENSE</text>
+</svg>

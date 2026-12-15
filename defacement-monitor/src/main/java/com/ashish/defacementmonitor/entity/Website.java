@@ -15,7 +15,7 @@ public class Website {
     @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private String url;
 
     @Column(name = "baseline_hash")
@@ -29,5 +29,6 @@ public class Website {
 
     @ManyToOne
     @JoinColumn(name = "owner_id")
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private User owner;
 }
